@@ -31,8 +31,8 @@ async function imgUrl(id) {
 const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); const el = e.target; imgUrl(el.dataset.id).then(u => { el.innerHTML = `<img alt="" src="${u}">`; }).catch(() => { el.textContent = "gambar gagal"; }); }), { rootMargin: "200px" });
 
 const SEC = {
-  dinding: { wall: "outdoor", title: "Dinding", sub: "Grafiti di tembok outdoor", status: "visible", pieces: [], more: false, loading: false },
-  stiker: { wall: "sticker", title: "Stiker", sub: "Stiker di papan kaca (Stiker Zone)", status: "visible", pieces: [], more: false, loading: false },
+  dinding: { kind: "graffiti", title: "Dinding", sub: "Grafiti di semua tembok outdoor", status: "visible", pieces: [], more: false, loading: false },
+  stiker: { kind: "sticker", title: "Stiker", sub: "Stiker di papan kaca (Stiker Zone) dan 3 area stiker", status: "visible", pieces: [], more: false, loading: false },
 };
 let counts = { visible: 0, pending: 0, deleted: 0 }, settings = { approval: false, locked: false }, bans = [], fatal = "";
 
@@ -40,7 +40,7 @@ async function load(key, append) {
   const s = SEC[key]; if (s.loading) return; s.loading = true;
   try {
     const before = append && s.pieces.length ? s.pieces[s.pieces.length - 1].seq : "";
-    const j = await call("GET", `/v1/admin/pieces?wall=${s.wall}&status=${s.status}&limit=40${before ? "&before=" + before : ""}`);
+    const j = await call("GET", `/v1/admin/pieces?${s.kind ? "kind=" + s.kind : "wall=" + s.wall}&status=${s.status}&limit=40${before ? "&before=" + before : ""}`);
     s.pieces = append ? s.pieces.concat(j.pieces) : j.pieces; s.more = j.pieces.length >= 40;
     counts = j.counts || counts; settings = j.settings || settings; fatal = "";
   } catch (e) { fatal = e.message; }
