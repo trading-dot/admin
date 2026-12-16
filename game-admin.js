@@ -4,10 +4,11 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 import { STORE } from "./kota-config.js";
 import { WALL_API } from "./game-config.js";
+import { getFirestore, doc as fsDoc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 
 const $ = s => document.querySelector(s), app = $("#app");
 const named = (cfg, n) => getApps().find(a => a.name === n) || initializeApp(cfg, n);
-const auth = getAuth(named(STORE, "fvckAdminApp"));
+const adminApp = named(STORE, "fvckAdminApp"), auth = getAuth(adminApp), fdb = getFirestore(adminApp);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const toast = m => { const e = $("#kToast"); e.textContent = m; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), 3200); };
 const when = t => { const d = new Date(Number(t) < 1e12 ? Number(t) * 1000 : Number(t)); return isNaN(d) ? "" : d.toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); };
@@ -67,13 +68,29 @@ function section(key) {
     ${s.pieces.length ? `<div class="g-grid">${s.pieces.map(card).join("")}</div>` : `<p class="k-muted">${s.loading ? "Memuat…" : "Tidak ada karya pada filter ini."}</p>`}
     ${s.more ? `<p><button class="k-btn" data-more="${key}">Muat lebih banyak</button></p>` : ""}</section>`;
 }
+
+/* ---------- Musik: settings/musik { videoId, playing, volume } dibaca live oleh game ---------- */
+let mus = { videoId: "", playing: true, volume: 60 };
+const ytId = v => { v = String(v || "").trim(); if (/^[\w-]{11}$/.test(v)) return v; const m = v.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/); return m ? m[1] : ""; };
+function musicSection() {
+  return `<section class="g-sec" id="sec-musik"><h2>Musik</h2><p class="k-muted">Musik latar game dari YouTube. Perubahan langsung terdengar di game tanpa reload (setelah pemain menekan PLAY).</p>
+    <div class="k-box"><div class="k-bar"><input class="k-in" id="musUrl" placeholder="Tempel link atau ID video YouTube" value="${mus.videoId ? "https://youtu.be/" + esc(mus.videoId) : ""}" style="flex:1;min-width:200px"><button class="k-btn ac" data-musave>Simpan lagu</button></div>
+    <label class="g-sw"><input type="checkbox" data-musplay ${mus.playing ? "checked" : ""}> Putar musik di game</label>
+    <label class="g-sw">Volume <input type="range" id="musVol" min="0" max="100" step="5" value="${mus.volume}"> <span id="musVolN">${mus.volume}</span></label>
+    ${mus.videoId ? `<div style="max-width:320px;aspect-ratio:16/9;margin-top:8px;border:2px solid var(--ink);border-radius:12px;overflow:hidden"><iframe src="https://www.youtube.com/embed/${esc(mus.videoId)}" style="width:100%;height:100%;border:0" allow="encrypted-media" title="Pratinjau"></iframe></div><p class="k-muted">Kalau pratinjau bilang video tidak tersedia, video itu melarang disematkan (umumnya lagu label besar/VEVO) dan tidak akan bunyi di game. Pilih video lain.</p>` : `<p class="k-muted">Belum ada lagu.</p>`}</div></section>`;
+}
+const saveMus = patch => setDoc(fsDoc(fdb, "settings", "musik"), { ...mus, ...patch, updatedAt: new Date().toISOString() }).then(() => toast("Musik disimpan")).catch(e => toast(e.code === "permission-denied" ? "Ditolak rules Firestore: izinkan admin menulis settings/musik" : e.message));
+onSnapshot(fsDoc(fdb, "settings", "musik"), d => { if (document.activeElement && document.activeElement.id === "musVol") return; mus = { videoId: "", playing: true, volume: 60, ...(d.exists() ? d.data() : {}) }; draw(); }, () => { });
+app.addEventListener("click", e => { if (!e.target.closest("[data-musave]")) return; const id = ytId($("#musUrl").value); if (!id) return toast("Link YouTube tidak dikenali"); saveMus({ videoId: id }); });
+app.addEventListener("change", e => { const t = e.target; if (t.dataset.musplay !== undefined) saveMus({ playing: t.checked }); if (t.id === "musVol") saveMus({ volume: Number(t.value) }); });
+app.addEventListener("input", e => { if (e.target.id === "musVol") $("#musVolN").textContent = e.target.value; });
 function draw() {
   app.innerHTML = (fatal ? `<div class="k-box"><p class="k-err">Tidak bisa menghubungi Worker dinding: ${esc(fatal)}</p><p class="k-muted">Pastikan Worker sudah dideploy dan alamatnya benar di game-config.js (${esc(WALL_API)}), serta email admin terdaftar di ADMIN_EMAILS.</p></div>` : "") +
     `<div class="k-box"><div class="k-bar"><b>Ringkasan:</b> ${counts.visible} tampil · ${counts.pending} menunggu · ${counts.deleted} dihapus</div>
      <label class="g-sw"><input type="checkbox" data-set="approval" ${settings.approval ? "checked" : ""}> Wajib persetujuan admin sebelum tampil</label>
      <label class="g-sw"><input type="checkbox" data-set="locked" ${settings.locked ? "checked" : ""}> Kunci dinding &amp; stiker (tidak bisa menambah)</label>
      <details><summary class="k-muted">Perangkat diblokir (${bans.length})</summary>${bans.map(b => `<div class="g-ban"><span>${esc(b.by)} ${esc(b.why || "")}</span><button class="k-btn" data-unban="${esc(b.by)}">Buka</button></div>`).join("") || '<p class="k-muted">Kosong.</p>'}</details></div>` +
-    section("dinding") + section("stiker");
+    section("dinding") + section("stiker") + musicSection();
   app.querySelectorAll(".g-img").forEach(e => io.observe(e));
 }
 app.addEventListener("click", e => {
