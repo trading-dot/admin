@@ -2,12 +2,13 @@
    Bicara ke Worker fvck-wall (lihat game-config.js) dengan token Firebase admin (akun yang sama dengan panel lain). */
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
+import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { STORE } from "./kota-config.js";
 import { WALL_API } from "./game-config.js";
 
 const $ = s => document.querySelector(s), app = $("#app");
 const named = (cfg, n) => getApps().find(a => a.name === n) || initializeApp(cfg, n);
-const auth = getAuth(named(STORE, "fvckAdminApp"));
+const fbApp = named(STORE, "fvckAdminApp"), auth = getAuth(fbApp), db = getFirestore(fbApp);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const toast = m => { const e = $("#kToast"); e.textContent = m; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), 3200); };
 const when = t => { const d = new Date(Number(t) < 1e12 ? Number(t) * 1000 : Number(t)); return isNaN(d) ? "" : d.toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); };
@@ -68,13 +69,15 @@ function section(key) {
     ${s.more ? `<p><button class="k-btn" data-more="${key}">Muat lebih banyak</button></p>` : ""}</section>`;
 }
 function draw() {
+  const keepUrl = ($("#mUrl") || {}).value || "";
   app.innerHTML = (fatal ? `<div class="k-box"><p class="k-err">Tidak bisa menghubungi Worker dinding: ${esc(fatal)}</p><p class="k-muted">Pastikan Worker sudah dideploy dan alamatnya benar di game-config.js (${esc(WALL_API)}), serta email admin terdaftar di ADMIN_EMAILS.</p></div>` : "") +
     `<div class="k-box"><div class="k-bar"><b>Ringkasan:</b> ${counts.visible} tampil · ${counts.pending} menunggu · ${counts.deleted} dihapus</div>
      <label class="g-sw"><input type="checkbox" data-set="approval" ${settings.approval ? "checked" : ""}> Wajib persetujuan admin sebelum tampil</label>
      <label class="g-sw"><input type="checkbox" data-set="locked" ${settings.locked ? "checked" : ""}> Kunci dinding &amp; stiker (tidak bisa menambah)</label>
      <details><summary class="k-muted">Perangkat diblokir (${bans.length})</summary>${bans.map(b => `<div class="g-ban"><span>${esc(b.by)} ${esc(b.why || "")}</span><button class="k-btn" data-unban="${esc(b.by)}">Buka</button></div>`).join("") || '<p class="k-muted">Kosong.</p>'}</details></div>` +
-    section("dinding") + section("stiker");
+    section("dinding") + section("stiker") + musikSection();
   app.querySelectorAll(".g-img").forEach(e => io.observe(e));
+  if (keepUrl && $("#mUrl")) $("#mUrl").value = keepUrl;
 }
 app.addEventListener("click", e => {
   const t = e.target.closest("[data-del],[data-ok],[data-all],[data-ban],[data-unban],[data-more],[data-reload],[data-copy]"); if (!t) return; const d = t.dataset;
@@ -92,6 +95,35 @@ app.addEventListener("change", e => {
   if (t.dataset.set) { const k = t.dataset.set; call("PUT", "/v1/admin/settings", { [k]: t.checked }).then(s => { settings = s; toast("Pengaturan disimpan"); draw(); }).catch(er => { toast(er.message); t.checked = !t.checked; }); }
 });
 async function loadBans() { try { bans = (await call("GET", "/v1/admin/bans")).bans || []; } catch (e) { /* abaikan */ } draw(); }
+
+/* ---------- MUSIK: lagu latar game (YouTube). Disimpan di Firestore settings/musik { videoId, playing, volume }, dibaca game seketika.
+   Posisi lagu disinkronkan oleh game (jam server mod durasi), jadi semua pemain mendengar menit yang sama. ---------- */
+let music = null, musicTitle = "", musicReady = false;
+const ytId = v => { v = String(v || "").trim(); const m = v.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/) || v.match(/^([A-Za-z0-9_-]{11})$/); return m ? m[1] : ""; };
+async function titleOf(id) { try { const r = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id)); return r.ok ? (await r.json()).title || "" : ""; } catch (e) { return ""; } }
+const saveMusic = patch => setDoc(doc(db, "settings", "musik"), { ...patch, updatedAt: Date.now() }, { merge: true });
+function musikSection() {
+  const m = music || {}, id = m.videoId || "", vol = Math.max(0, Math.min(100, Number(m.volume ?? 60) || 0)), on = m.playing !== false && !!id;
+  return `<section class="g-sec" id="sec-musik"><h2>Musik</h2><p class="k-muted">Lagu latar game dari YouTube. Berubah seketika di semua pemain tanpa reload. Semua pemain mendengar menit yang sama (lagu berputar terus seperti radio).</p>
+    <div class="k-box">${musicReady ? `<div class="k-bar"><b>Sekarang:</b> ${id ? `${esc(musicTitle || id)} <span class="k-muted">(${esc(id)})</span>` : "belum ada lagu"} · <span class="g-badge ${on ? "" : "deleted"}">${on ? "diputar" : "dijeda"}</span></div>` : `<p class="k-muted">Memuat…</p>`}
+      <div class="k-bar"><input class="k-in" id="mUrl" placeholder="Tempel link YouTube atau ID video" style="flex:1;min-width:200px"><button class="k-btn ac" data-m="set">Pasang lagu</button></div>
+      <div class="k-bar"><button class="k-btn" data-m="toggle" ${id ? "" : "disabled"}>${on ? "Jeda untuk semua pemain" : "Putar untuk semua pemain"}</button>
+        <label class="g-sw" style="margin:0">Volume <input type="range" min="0" max="100" value="${vol}" data-m="vol" style="width:160px"> <span id="mVol">${vol}</span></label></div>
+      <p class="k-muted">Catatan: video yang melarang diputar di luar YouTube tidak akan terdengar di game. Siaran langsung (live) tidak bisa disinkronkan.</p></div></section>`;
+}
+async function musikWatch() {
+  onSnapshot(doc(db, "settings", "musik"), async s => {
+    music = s.exists() ? s.data() : null; musicReady = true;
+    const id = music && music.videoId; musicTitle = id ? await titleOf(id) : ""; draw();
+  }, e => { musicReady = true; toast("Musik: " + e.message); draw(); });
+}
+app.addEventListener("click", e => {
+  const t = e.target.closest("[data-m]"); if (!t || t.dataset.m === "vol") return;
+  if (t.dataset.m === "set") { const id = ytId(($("#mUrl") || {}).value); if (!id) return toast("Link / ID YouTube tidak valid"); return saveMusic({ videoId: id, playing: true, volume: Number((music || {}).volume ?? 60) }).then(() => toast("Lagu dipasang")).catch(er => toast(er.message)); }
+  if (t.dataset.m === "toggle") { const on = !(music && music.playing !== false); return saveMusic({ playing: on }).then(() => toast(on ? "Musik diputar" : "Musik dijeda")).catch(er => toast(er.message)); }
+});
+app.addEventListener("input", e => { if (e.target.dataset && e.target.dataset.m === "vol") { const o = $("#mVol"); if (o) o.textContent = e.target.value; } });
+app.addEventListener("change", e => { if (e.target.dataset && e.target.dataset.m === "vol") saveMusic({ volume: Number(e.target.value) }).then(() => toast("Volume disimpan")).catch(er => toast(er.message)); });
 window.gameTab = t => { window.__gameTab = t; const el = document.getElementById("sec-" + t); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
 window.__gameTab = "dinding";
-draw(); reloadAll().then(loadBans);
+draw(); reloadAll().then(loadBans); musikWatch();
