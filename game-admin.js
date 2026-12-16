@@ -127,3 +127,22 @@ app.addEventListener("change", e => { if (e.target.dataset && e.target.dataset.m
 window.gameTab = t => { window.__gameTab = t; const el = document.getElementById("sec-" + t); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
 window.__gameTab = "dinding";
 draw(); reloadAll().then(loadBans); musikWatch();
+
+/* ---------- MULTIPLAYER: matikan / nyalakan grafiti live ---------- */
+const MP = "https://multiplayer.bolasepak.workers.dev/live";
+const mpBox = document.createElement("div"); mpBox.className = "k-box";
+mpBox.innerHTML = `<div class="k-bar"><b>Grafiti live:</b> <span data-s>…</span><button class="k-btn" data-on="1">Nyalakan</button><button class="k-btn" data-on="0">Matikan</button></div>`;
+app.before(mpBox);
+const mpShow = on => { mpBox.querySelector("[data-s]").textContent = on ? "menyala" : "mati"; };
+fetch(MP).then(r => r.json()).then(j => mpShow(j.on)).catch(() => {});
+mpBox.addEventListener("click", async e => {
+  const b = e.target.closest("[data-on]"); if (!b) return;
+  const key = localStorage.getItem("fvck.mpkey") || (prompt("Kata sandi multiplayer (ADMIN_KEY):") || "").trim();
+  if (!key) return;
+  try {
+    const r = await fetch(MP, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ on: b.dataset.on === "1" }) });
+    if (r.status === 401) { localStorage.removeItem("fvck.mpkey"); return toast("Kata sandi salah"); }
+    if (!r.ok) throw new Error("Gagal " + r.status);
+    localStorage.setItem("fvck.mpkey", key); mpShow((await r.json()).on); toast("Disimpan");
+  } catch (er) { toast(er.message); }
+});
