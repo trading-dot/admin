@@ -132,6 +132,27 @@ export function describe(e) {
     case "pesan": return "membuat pesanan (menunggu pembayaran)";
     case "bayar_ok": return e.d === "P" ? "pelunasan berhasil" : "pembayaran berhasil";
     case "bayar_tunggu": return "pembayaran belum selesai, menunggu";
+    case "main": return "menekan PLAY, masuk ke game";
+    case "outdoor": return e.d === "kembali ke toko" ? "kembali ke dalam toko dari outdoor" : "keluar toko ke area outdoor";
+    case "rumah": return "masuk rumah poster";
+    case "lapangan": return "masuk lapangan";
+    case "cermin": return "membuka cermin" + (e.d ? " (" + e.d + ")" : "");
+    case "coba_kaos": return "mencoba kaos" + (e.d ? " (" + e.d + ")" : "");
+    case "grafiti": return "mulai melukis grafiti" + (e.d ? " (" + e.d + ")" : "");
+    case "grafiti_tempel": return e.d === "menunggu admin" ? "menempel grafiti (menunggu persetujuan admin)" : "menempel grafiti ke tembok";
+    case "pinalti": return "membuka mode pinalti";
+    case "tendang": { const m = /^(\S+)(?: ke-(\d+))?/.exec(e.d || ""); return "menendang pinalti" + (m ? ": " + ({ GOL: "GOL", DITEPIS: "ditepis kiper", MELEBAR: "melebar" }[m[1]] || m[1]) + (m[2] ? " (tendangan ke-" + m[2] + ")" : "") : ""); }
+    case "stiker": return "membuka tempel stiker" + (e.d ? " (" + e.d + ")" : "");
+    case "stiker_pilih": return "memilih gambar stiker dari galeri";
+    case "stiker_tempel": return e.d === "menunggu admin" ? "menempel stiker (menunggu persetujuan admin)" : "menempel stiker ke tembok";
+    case "kasir": return e.d === "checkout" ? "menekan KASIR, langsung ke checkout" : "menekan KASIR (tas masih kosong)";
+    case "menu": return "membuka menu game";
+    case "papan_drop": return "membaca papan drop";
+    case "bola": return "menendang bola di toko";
+    case "hp_app": return "membuka aplikasi HP: " + ({ artikel: "artikel Jurnal", web: "web / toko", berita: "berita", diskusi: "diskusi", pelunasan: "pelunasan" }[e.d] || e.d);
+    case "hp": return "membuka HP di game";
+    case "foto": return "membuka kamera HP di game";
+    case "foto_ambil": return "mengambil foto di game";
     case "keluar": return "meninggalkan website";
     case "kembali": return "kembali ke website";
     default: return e.k + (e.d ? " " + e.d : "");
