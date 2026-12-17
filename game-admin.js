@@ -35,7 +35,7 @@ const SEC = {
   dinding: { kind: "graffiti", title: "Dinding", sub: "Grafiti di semua tembok outdoor", status: "visible", pieces: [], more: false, loading: false },
   stiker: { kind: "sticker", title: "Stiker", sub: "Stiker di papan kaca (Stiker Zone) dan 3 area stiker", status: "visible", pieces: [], more: false, loading: false },
 };
-let counts = { visible: 0, pending: 0, deleted: 0 }, settings = { approval: false, locked: false }, bans = [], fatal = "";
+let counts = { visible: 0, pending: 0 }, settings = { approval: false, locked: false }, bans = [], fatal = "";
 
 async function load(key, append) {
   const s = SEC[key]; if (s.loading) return; s.loading = true;
@@ -55,15 +55,15 @@ function card(p) {
   return `<div class="g-card"><div class="g-img" data-id="${esc(p.id)}">…</div>
     <div class="g-meta"><b data-copy="${esc(p.id)}" title="Salin ID">${esc(p.id)}</b><br><span class="g-badge ${esc(p.status)}">${esc(p.status)}</span> ${esc(p.kind)}<br>${dims}${p.rot ? ` · ${Math.round(p.rot)}°` : ""} · ${Math.round((p.bytes || 0) / 1024)} KB<br>${esc(when(p.t))} · oleh ${esc(by)}</div>
     <div class="g-act">
-      ${p.status !== "deleted" ? `<button class="k-btn" data-del="${esc(p.id)}">Hapus</button>` : ""}
+      <button class="k-btn" data-del="${esc(p.id)}">Hapus</button>
       ${p.status === "pending" ? `<button class="k-btn ac" data-ok="${esc(p.id)}">Setujui</button>` : ""}
       ${p.by ? `<button class="k-btn" data-all="${esc(p.by)}" title="Hapus semua karya pembuat ini">Semua dari dia</button><button class="k-btn" data-ban="${esc(p.by)}">Blokir</button>` : ""}
     </div></div>`;
 }
 function section(key) {
   const s = SEC[key];
-  return `<section class="g-sec" id="sec-${key}"><h2>${s.title}</h2><p class="k-muted">${s.sub}. Hapus satu per satu; lapisan di bawahnya muncul kembali.</p>
-    <div class="k-bar"><select class="k-sel" data-st="${key}">${[["visible", "Tampil"], ["pending", "Menunggu persetujuan"], ["deleted", "Dihapus"]].map(([v, l]) => `<option value="${v}"${s.status === v ? " selected" : ""}>${l}</option>`).join("")}</select>
+  return `<section class="g-sec" id="sec-${key}"><h2>${s.title}</h2><p class="k-muted">${s.sub}. Hapus satu per satu = hapus permanen (tanpa sisa data). Yang sudah tertimpa total oleh lapisan lain terhapus otomatis.</p>
+    <div class="k-bar"><select class="k-sel" data-st="${key}">${[["visible", "Tampil"], ["pending", "Menunggu persetujuan"]].map(([v, l]) => `<option value="${v}"${s.status === v ? " selected" : ""}>${l}</option>`).join("")}</select>
     <button class="k-btn" data-reload="${key}">Muat ulang</button><span class="k-muted">${s.pieces.length} ditampilkan</span></div>
     ${s.pieces.length ? `<div class="g-grid">${s.pieces.map(card).join("")}</div>` : `<p class="k-muted">${s.loading ? "Memuat…" : "Tidak ada karya pada filter ini."}</p>`}
     ${s.more ? `<p><button class="k-btn" data-more="${key}">Muat lebih banyak</button></p>` : ""}</section>`;
@@ -71,7 +71,7 @@ function section(key) {
 function draw() {
   const keepUrl = ($("#mUrl") || {}).value || "";
   app.innerHTML = (fatal ? `<div class="k-box"><p class="k-err">Tidak bisa menghubungi Worker dinding: ${esc(fatal)}</p><p class="k-muted">Pastikan Worker sudah dideploy dan alamatnya benar di game-config.js (${esc(WALL_API)}), serta email admin terdaftar di ADMIN_EMAILS.</p></div>` : "") +
-    `<div class="k-box"><div class="k-bar"><b>Ringkasan:</b> ${counts.visible} tampil · ${counts.pending} menunggu · ${counts.deleted} dihapus</div>
+    `<div class="k-box"><div class="k-bar"><b>Ringkasan:</b> ${counts.visible} tampil · ${counts.pending} menunggu</div>
      <label class="g-sw"><input type="checkbox" data-set="approval" ${settings.approval ? "checked" : ""}> Wajib persetujuan admin sebelum tampil</label>
      <label class="g-sw"><input type="checkbox" data-set="locked" ${settings.locked ? "checked" : ""}> Kunci dinding &amp; stiker (tidak bisa menambah)</label>
      <details><summary class="k-muted">Perangkat diblokir (${bans.length})</summary>${bans.map(b => `<div class="g-ban"><span>${esc(b.by)} ${esc(b.why || "")}</span><button class="k-btn" data-unban="${esc(b.by)}">Buka</button></div>`).join("") || '<p class="k-muted">Kosong.</p>'}</details></div>` +
@@ -84,9 +84,9 @@ app.addEventListener("click", e => {
   if (d.copy) { navigator.clipboard && navigator.clipboard.writeText(d.copy); return toast("ID disalin: " + d.copy); }
   if (d.more) return load(d.more, true);
   if (d.reload) return load(d.reload);
-  if (d.del) return confirm("Hapus karya ini dari dinding?") && act(() => call("DELETE", "/v1/admin/pieces/" + d.del), "Dihapus");
+  if (d.del) return confirm("Hapus karya ini secara permanen? Tidak bisa dikembalikan.") && act(() => call("DELETE", "/v1/admin/pieces/" + d.del), "Dihapus");
   if (d.ok) return act(() => call("POST", `/v1/admin/pieces/${d.ok}/approve`), "Disetujui");
-  if (d.all) return confirm("Hapus SEMUA karya (grafiti dan stiker) dari pembuat ini?") && act(() => call("POST", `/v1/admin/authors/${d.all}/remove`), "Semua karya pembuat dihapus");
+  if (d.all) return confirm("Hapus PERMANEN semua karya (grafiti dan stiker) dari pembuat ini? Tidak bisa dikembalikan.") && act(() => call("POST", `/v1/admin/authors/${d.all}/remove`), "Semua karya pembuat dihapus");
   if (d.ban) { const why = prompt("Alasan blokir (opsional):", ""); if (why === null) return; return act(async () => { await call("POST", `/v1/admin/authors/${d.ban}/ban?why=${encodeURIComponent(why)}`); await loadBans(); }, "Diblokir"); }
   if (d.unban) return act(async () => { await call("DELETE", `/v1/admin/authors/${d.unban}/ban`); await loadBans(); }, "Blokir dibuka");
 });
