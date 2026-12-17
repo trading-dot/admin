@@ -35,7 +35,7 @@ const SEC = {
   dinding: { kind: "graffiti", title: "Dinding", sub: "Grafiti di semua tembok outdoor", status: "visible", pieces: [], more: false, loading: false },
   stiker: { kind: "sticker", title: "Stiker", sub: "Stiker di papan kaca (Stiker Zone) dan 3 area stiker", status: "visible", pieces: [], more: false, loading: false },
 };
-let counts = { visible: 0, pending: 0 }, settings = { approval: false, locked: false }, bans = [], fatal = "";
+let counts = { visible: 0, pending: 0 }, settings = { approval: false, locked: false, autoPrune: true }, bans = [], fatal = "";
 
 async function load(key, append) {
   const s = SEC[key]; if (s.loading) return; s.loading = true;
@@ -49,6 +49,16 @@ async function load(key, append) {
 }
 const reloadAll = () => Promise.all(Object.keys(SEC).map(k => load(k)));
 
+async function sweep(btn) {                                 // manual: hitung dulu, hapus setelah dikonfirmasi
+  btn.disabled = true; btn.textContent = "Memeriksa…";
+  try {
+    const c = await call("POST", "/v1/admin/sweep?dry=1");
+    if (!c.dry) throw new Error("Worker versi lama. Deploy ulang dulu.");
+    if (!c.removed) toast("Tidak ada yang tertimpa 100%");
+    else if (confirm(`${c.removed} lapisan tertimpa 100%. Hapus permanen?`)) { const r = await call("POST", "/v1/admin/sweep"); toast(`${r.removed} lapisan dihapus`); }
+  } catch (e) { toast(e.message); }
+  await reloadAll(); draw();
+}
 async function act(fn, ok) { try { await fn(); toast(ok); await reloadAll(); } catch (e) { toast(e.message); } }
 function card(p) {
   const by = p.by ? p.by.slice(0, 8) : "-", dims = `${Math.round(p.w)}×${Math.round(p.h)}`;
@@ -62,7 +72,7 @@ function card(p) {
 }
 function section(key) {
   const s = SEC[key];
-  return `<section class="g-sec" id="sec-${key}"><h2>${s.title}</h2><p class="k-muted">${s.sub}. Hapus satu per satu = hapus permanen (tanpa sisa data). Yang sudah tertimpa total oleh lapisan lain terhapus otomatis.</p>
+  return `<section class="g-sec" id="sec-${key}"><h2>${s.title}</h2><p class="k-muted">${s.sub}. Hapus satu per satu = hapus permanen (tanpa sisa data). ${settings.autoPrune !== false ? "Yang tertimpa 100% terhapus otomatis." : "Hapus otomatis sedang mati."}</p>
     <div class="k-bar"><select class="k-sel" data-st="${key}">${[["visible", "Tampil"], ["pending", "Menunggu persetujuan"]].map(([v, l]) => `<option value="${v}"${s.status === v ? " selected" : ""}>${l}</option>`).join("")}</select>
     <button class="k-btn" data-reload="${key}">Muat ulang</button><span class="k-muted">${s.pieces.length} ditampilkan</span></div>
     ${s.pieces.length ? `<div class="g-grid">${s.pieces.map(card).join("")}</div>` : `<p class="k-muted">${s.loading ? "Memuat…" : "Tidak ada karya pada filter ini."}</p>`}
@@ -74,14 +84,17 @@ function draw() {
     `<div class="k-box"><div class="k-bar"><b>Ringkasan:</b> ${counts.visible} tampil · ${counts.pending} menunggu</div>
      <label class="g-sw"><input type="checkbox" data-set="approval" ${settings.approval ? "checked" : ""}> Wajib persetujuan admin sebelum tampil</label>
      <label class="g-sw"><input type="checkbox" data-set="locked" ${settings.locked ? "checked" : ""}> Kunci dinding &amp; stiker (tidak bisa menambah)</label>
+     <label class="g-sw"><input type="checkbox" data-set="autoPrune" ${settings.autoPrune !== false ? "checked" : ""}> Hapus otomatis yang tertimpa 100%</label>
+     <div class="k-bar"><button class="k-btn" data-sweep="1">Hapus yang tertimpa 100% sekarang</button></div>
      <details><summary class="k-muted">Perangkat diblokir (${bans.length})</summary>${bans.map(b => `<div class="g-ban"><span>${esc(b.by)} ${esc(b.why || "")}</span><button class="k-btn" data-unban="${esc(b.by)}">Buka</button></div>`).join("") || '<p class="k-muted">Kosong.</p>'}</details></div>` +
     section("dinding") + section("stiker") + musikSection();
   app.querySelectorAll(".g-img").forEach(e => io.observe(e));
   if (keepUrl && $("#mUrl")) $("#mUrl").value = keepUrl;
 }
 app.addEventListener("click", e => {
-  const t = e.target.closest("[data-del],[data-ok],[data-all],[data-ban],[data-unban],[data-more],[data-reload],[data-copy]"); if (!t) return; const d = t.dataset;
+  const t = e.target.closest("[data-del],[data-ok],[data-all],[data-ban],[data-unban],[data-more],[data-reload],[data-copy],[data-sweep]"); if (!t) return; const d = t.dataset;
   if (d.copy) { navigator.clipboard && navigator.clipboard.writeText(d.copy); return toast("ID disalin: " + d.copy); }
+  if (d.sweep) return sweep(t);
   if (d.more) return load(d.more, true);
   if (d.reload) return load(d.reload);
   if (d.del) return confirm("Hapus karya ini secara permanen? Tidak bisa dikembalikan.") && act(() => call("DELETE", "/v1/admin/pieces/" + d.del), "Dihapus");
