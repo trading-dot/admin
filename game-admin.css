@@ -10,3 +10,4 @@
 .g-badge.pending{background:var(--sun)}.g-badge.deleted{background:#ddd;color:#666}
 .g-sw{display:flex;align-items:center;gap:8px;font-weight:700;margin:4px 0}.g-sw input{width:20px;height:20px}
 .g-ban{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px dashed var(--rule);padding:6px 0;font-size:12px}
+.g-grp{margin:26px 0 0;padding:6px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--sun);display:inline-block;scroll-margin-top:8px}

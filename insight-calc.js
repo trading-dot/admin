@@ -138,11 +138,11 @@ export function describe(e) {
     case "lapangan": return "masuk lapangan";
     case "cermin": return "membuka cermin" + (e.d ? " (" + e.d + ")" : "");
     case "coba_kaos": return "mencoba kaos" + (e.d ? " (" + e.d + ")" : "");
-    case "grafiti": return "mulai melukis grafiti" + (e.d ? " (" + e.d + ")" : "");
+    case "grafiti": return e.d === "kota" ? "mulai melukis grafiti di tembok Kota" : "mulai melukis grafiti" + (e.d ? " (" + e.d + ")" : "");
     case "grafiti_tempel": return e.d === "menunggu admin" ? "menempel grafiti (menunggu persetujuan admin)" : "menempel grafiti ke tembok";
     case "pinalti": return "membuka mode pinalti";
     case "tendang": { const m = /^(\S+)(?: ke-(\d+))?/.exec(e.d || ""); return "menendang pinalti" + (m ? ": " + ({ GOL: "GOL", DITEPIS: "ditepis kiper", MELEBAR: "melebar" }[m[1]] || m[1]) + (m[2] ? " (tendangan ke-" + m[2] + ")" : "") : ""); }
-    case "stiker": return "membuka tempel stiker" + (e.d ? " (" + e.d + ")" : "");
+    case "stiker": return e.d === "kota" ? "membuka tempel stiker di Kota" : "membuka tempel stiker" + (e.d ? " (" + e.d + ")" : "");
     case "stiker_pilih": return "memilih gambar stiker dari galeri";
     case "stiker_tempel": return e.d === "menunggu admin" ? "menempel stiker (menunggu persetujuan admin)" : "menempel stiker ke tembok";
     case "kasir": return e.d === "checkout" ? "menekan KASIR, langsung ke checkout" : "menekan KASIR (tas masih kosong)";
@@ -150,9 +150,18 @@ export function describe(e) {
     case "papan_drop": return "membaca papan drop";
     case "bola": return "menendang bola di toko";
     case "hp_app": return "membuka aplikasi HP: " + ({ artikel: "artikel Jurnal", web: "web / toko", berita: "berita", diskusi: "diskusi", pelunasan: "pelunasan" }[e.d] || e.d);
-    case "hp": return "membuka HP di game";
+    case "hp": return e.site === "kota" ? "membuka HP di Kota" + (e.d && e.d !== "home" ? " (" + e.d + ")" : "") : "membuka HP di game";
     case "foto": return "membuka kamera HP di game";
-    case "foto_ambil": return "mengambil foto di game";
+    case "foto_ambil": return e.site === "kota" ? "mengambil foto di Kota" : "mengambil foto di game";
+    case "masuk": return "masuk bangunan " + (e.d || "");
+    case "stadion": return "masuk stadion " + (e.d || "");
+    case "toko_game": return "membuka toko game dari Kota";
+    case "peta": return "membuka peta kota";
+    case "naik": return "naik kendaraan ke " + (e.d || "");
+    case "kerja": return "mulai kerja: " + (e.d || "");
+    case "duduk": return "duduk santai";
+    case "teleport": return "teleport di peta" + (e.d ? " (" + e.d + ")" : "");
+    case "chat": return "mengirim chat";
     case "keluar": return "meninggalkan website";
     case "kembali": return "kembali ke website";
     default: return e.k + (e.d ? " " + e.d : "");

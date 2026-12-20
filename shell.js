@@ -16,7 +16,8 @@ const NAV = [
   { id: "kota", label: "Kota", icon: "fa-city", src: "kota.html", tabs: [
       ["progres", "Progres Artikel"], ["sorotan", "Sorotan"], ["galeri", "Galeri Kota"] ] },
   { id: "game", label: "Game", icon: "fa-gamepad", src: "game.html", tabs: [
-      [ "dinding", "Dinding" ], [ "stiker", "Stiker" ], [ "musik", "Musik" ] ] },
+      { g: "Game" }, [ "dinding", "Dinding" ], [ "stiker", "Stiker" ], [ "musik", "Musik" ],
+      { g: "Kota" }, [ "dindingkota", "Dinding Kota" ], [ "stikerkota", "Stiker Kota" ] ] },
   { id: "ai", label: "AI Office", icon: "fa-robot", href: "https://ai.fucktherules.my.id" },
 ];
 

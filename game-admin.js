@@ -32,18 +32,21 @@ async function imgUrl(id) {
 const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); const el = e.target; imgUrl(el.dataset.id).then(u => { el.innerHTML = `<img alt="" src="${u}">`; }).catch(() => { el.textContent = "gambar gagal"; }); }), { rootMargin: "200px" });
 
 const SEC = {
-  dinding: { kind: "graffiti", title: "Dinding", sub: "Grafiti di semua tembok outdoor", status: "visible", pieces: [], more: false, loading: false },
-  stiker: { kind: "sticker", title: "Stiker", sub: "Stiker di papan kaca (Stiker Zone) dan 3 area stiker", status: "visible", pieces: [], more: false, loading: false },
+  dinding: { zone: "game", kind: "graffiti", title: "Dinding", sub: "Grafiti di semua tembok outdoor game", status: "visible", pieces: [], more: false, loading: false },
+  stiker: { zone: "game", kind: "sticker", title: "Stiker", sub: "Stiker game di papan kaca (Stiker Zone) dan 3 area stiker", status: "visible", pieces: [], more: false, loading: false },
+  dindingkota: { zone: "kota", kind: "graffiti", title: "Dinding Kota", sub: "Grafiti di tembok-tembok city.fucktherules.my.id", status: "visible", pieces: [], more: false, loading: false },
+  stikerkota: { zone: "kota", kind: "sticker", title: "Stiker Kota", sub: "Stiker di tiang stiker dan papan komunitas kota", status: "visible", pieces: [], more: false, loading: false },
 };
+const zc = { game: { visible: 0, pending: 0 }, kota: { visible: 0, pending: 0 } };   // jumlah per zona (Worker v40: ?zone=game|kota)
 let counts = { visible: 0, pending: 0 }, settings = { approval: false, locked: false, autoPrune: true }, bans = [], fatal = "";
 
 async function load(key, append) {
   const s = SEC[key]; if (s.loading) return; s.loading = true;
   try {
     const before = append && s.pieces.length ? s.pieces[s.pieces.length - 1].seq : "";
-    const j = await call("GET", `/v1/admin/pieces?${s.kind ? "kind=" + s.kind : "wall=" + s.wall}&status=${s.status}&limit=40${before ? "&before=" + before : ""}`);
+    const j = await call("GET", `/v1/admin/pieces?zone=${s.zone}&${s.kind ? "kind=" + s.kind : "wall=" + s.wall}&status=${s.status}&limit=40${before ? "&before=" + before : ""}`);
     s.pieces = append ? s.pieces.concat(j.pieces) : j.pieces; s.more = j.pieces.length >= 40;
-    counts = j.counts || counts; settings = j.settings || settings; fatal = "";
+    counts = j.counts || counts; if (j.counts) zc[s.zone] = j.counts; settings = j.settings || settings; fatal = "";
   } catch (e) { fatal = e.message; }
   s.loading = false; draw();
 }
@@ -63,7 +66,7 @@ async function act(fn, ok) { try { await fn(); toast(ok); await reloadAll(); } c
 function card(p) {
   const by = p.by ? p.by.slice(0, 8) : "-", dims = `${Math.round(p.w)}×${Math.round(p.h)}`;
   return `<div class="g-card"><div class="g-img" data-id="${esc(p.id)}">…</div>
-    <div class="g-meta"><b data-copy="${esc(p.id)}" title="Salin ID">${esc(p.id)}</b><br><span class="g-badge ${esc(p.status)}">${esc(p.status)}</span> ${esc(p.kind)}<br>${dims}${p.rot ? ` · ${Math.round(p.rot)}°` : ""} · ${Math.round((p.bytes || 0) / 1024)} KB<br>${esc(when(p.t))} · oleh ${esc(by)}</div>
+    <div class="g-meta"><b data-copy="${esc(p.id)}" title="Salin ID">${esc(p.id)}</b><br><span class="g-badge ${esc(p.status)}">${esc(p.status)}</span> ${esc(p.kind)}${String(p.wall || "").startsWith("k-") ? ` · ${esc(p.wall.slice(2))}` : p.wall ? ` · ${esc(p.wall)}` : ""}<br>${dims}${p.rot ? ` · ${Math.round(p.rot)}°` : ""} · ${Math.round((p.bytes || 0) / 1024)} KB<br>${esc(when(p.t))} · oleh ${esc(by)}</div>
     <div class="g-act">
       <button class="k-btn" data-del="${esc(p.id)}">Hapus</button>
       ${p.status === "pending" ? `<button class="k-btn ac" data-ok="${esc(p.id)}">Setujui</button>` : ""}
@@ -81,13 +84,14 @@ function section(key) {
 function draw() {
   const keepUrl = ($("#mUrl") || {}).value || "";
   app.innerHTML = (fatal ? `<div class="k-box"><p class="k-err">Tidak bisa menghubungi Worker dinding: ${esc(fatal)}</p><p class="k-muted">Pastikan Worker sudah dideploy dan alamatnya benar di game-config.js (${esc(WALL_API)}), serta email admin terdaftar di ADMIN_EMAILS.</p></div>` : "") +
-    `<div class="k-box"><div class="k-bar"><b>Ringkasan:</b> ${counts.visible} tampil · ${counts.pending} menunggu</div>
+    `<div class="k-box"><div class="k-bar"><b>Ringkasan:</b> Game ${zc.game.visible} tampil · ${zc.game.pending} menunggu &nbsp;|&nbsp; Kota ${zc.kota.visible} tampil · ${zc.kota.pending} menunggu</div><p class="k-muted">Pengaturan di bawah berlaku untuk game dan kota.</p>
      <label class="g-sw"><input type="checkbox" data-set="approval" ${settings.approval ? "checked" : ""}> Wajib persetujuan admin sebelum tampil</label>
      <label class="g-sw"><input type="checkbox" data-set="locked" ${settings.locked ? "checked" : ""}> Kunci dinding &amp; stiker (tidak bisa menambah)</label>
      <label class="g-sw"><input type="checkbox" data-set="autoPrune" ${settings.autoPrune !== false ? "checked" : ""}> Hapus otomatis yang tertimpa 100%</label>
      <div class="k-bar"><button class="k-btn" data-sweep="1">Hapus yang tertimpa 100% sekarang</button></div>
      <details><summary class="k-muted">Perangkat diblokir (${bans.length})</summary>${bans.map(b => `<div class="g-ban"><span>${esc(b.by)} ${esc(b.why || "")}</span><button class="k-btn" data-unban="${esc(b.by)}">Buka</button></div>`).join("") || '<p class="k-muted">Kosong.</p>'}</details></div>` +
-    section("dinding") + section("stiker") + musikSection();
+    `<h2 class="g-grp">Game</h2>` + section("dinding") + section("stiker") + musikSection() +
+    `<h2 class="g-grp" id="sec-kota">Kota</h2>` + section("dindingkota") + section("stikerkota");
   app.querySelectorAll(".g-img").forEach(e => io.observe(e));
   if (keepUrl && $("#mUrl")) $("#mUrl").value = keepUrl;
 }
