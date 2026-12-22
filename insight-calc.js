@@ -162,6 +162,13 @@ export function describe(e) {
     case "duduk": return "duduk santai";
     case "teleport": return "teleport di peta" + (e.d ? " (" + e.d + ")" : "");
     case "chat": return "mengirim chat";
+    case "vip": {
+      const [x, kind] = String(e.d || "").split(" · ");
+      if (x === "pesan khusus pembeli") return "melihat pesan khusus pembeli di Area VIP" + (kind ? " (saat mau " + ({ grafiti: "melukis grafiti", stiker: "menempel stiker" }[kind] || kind) + ")" : "");
+      return { masuk: "masuk Area VIP", "dj set": "membuka DJ SET di Area VIP", melukis: "mulai melukis grafiti di Area VIP", stiker: "membuka tempel stiker di Area VIP", "perlu login": "ditolak di Area VIP: belum login", "bukan pembeli": "ditolak di Area VIP: akun belum punya pesanan DP/lunas" }[x] || "aktivitas di Area VIP" + (x ? ": " + x : "");
+    }
+    case "dj": return e.d === "tambah lagu" ? "menambah lagu ke antrean DJ SET" : "aktivitas DJ SET" + (e.d ? ": " + e.d : "");
+    case "profil": return ({ daftar: "membuat akun toko", masuk: "login akun toko", "masuk google": "login akun toko lewat Google", keluar: "logout akun toko", "ganti kaos": "membuka ganti kaos dari profil" }[e.d] || "aktivitas profil" + (e.d ? ": " + e.d : "")) + (e.site === "kota" ? " di Kota" : e.site === "game" ? " di game" : "");
     case "keluar": return "meninggalkan website";
     case "kembali": return "kembali ke website";
     default: return e.k + (e.d ? " " + e.d : "");
