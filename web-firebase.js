@@ -550,7 +550,7 @@ export async function saveTataLetak(data) { await setDoc(doc(adminDb, "settings"
 export async function saveVoucher(data) { await addDoc(collection(adminDb, "vouchers"), { ...data, createdAt: new Date().toISOString() }); return true; }
 export async function deleteVoucher(id) { await deleteDoc(doc(adminDb, "vouchers", id)); return true; }
 export function listenVouchers(cb) {
-    const q = query(collection(db, "vouchers"), orderBy("createdAt", "desc"));
+    const q = query(collection(adminDb, "vouchers"), orderBy("createdAt", "desc"));   // adminDb: koleksi ini hanya boleh dibaca admin
     return onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))));
 }
 export async function getVoucherByKode(kode) {
