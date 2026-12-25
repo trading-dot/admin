@@ -832,7 +832,7 @@ export function initRekapKirim(deps) {
     // init
     buildRekap();
     buildKirim();
-    import('./web-kirim-api.js?v=2').then(m => {
+    import('./web-kirim-api.js?v=3').then(m => {
         api = m.initKirimApi({ deps, $, orders, idOf, cek: cekJnt, refresh });
         if (S.sub === 'api') api.buka();
         renderKirim();

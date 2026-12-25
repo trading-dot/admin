@@ -1,7 +1,7 @@
 /* Tab Pengiriman > API.CO.ID: buat resi J&T dengan satu tombol lewat server toko (payment-worker/kirim.js).
    Alurnya selalu dua langkah: KIRIM = hitung ongkir dan tampilkan ringkasan, BUAT RESI = baru memotong saldo.
    Mode "uji" tidak menyimpan resi ke pesanan dan tidak mengirim email ke pelanggan. */
-import { esc, normKey, ekstrakKecamatan, totalPcsOrder } from './web-admin-kirim.js?v=20261226';
+import { esc, normKey, ekstrakKecamatan, totalPcsOrder } from './web-admin-kirim.js?v=20261227';
 import { PAYMENT_API } from './web-payment-config.js';
 
 const WILAYAH = 'https://fucktherules.my.id/wilayah.json?v=1';
@@ -27,7 +27,7 @@ export function kodeKecamatan(alamat, w) {
 }
 
 export function initKirimApi({ deps, $, orders, idOf, cek, refresh }) {
-    const S = { info: null, galat: '', memuat: false, sibuk: false, rencana: null, uji: new Map(), wilayah: null, cfg: { gram: '250', cara: 'jemput' } };
+    const S = { info: null, galat: '', memuat: false, sibuk: false, rencana: null, ubahAlamat: false, uji: new Map(), wilayah: null, cfg: { gram: '250', cara: 'jemput' } };
     try { Object.assign(S.cfg, JSON.parse(localStorage.getItem(SIMPAN) || '{}')); } catch (e) { /* pakai bawaan */ }
     const uji = () => !S.info || S.info.mode !== 'live';
 
@@ -55,24 +55,26 @@ export function initKirimApi({ deps, $, orders, idOf, cek, refresh }) {
         if (!S.info) return;
         const i = S.info, jemput = $('apiJemput') ? $('apiJemput').value : besok();
         const kepala = `<div class="rk-note" style="margin:0 0 14px">${uji() ? '<b>MODE UJI.</b> Tidak ada paket atau biaya sungguhan. Resi uji tidak disimpan ke pesanan dan pelanggan tidak menerima email.' : '<b>MODE ASLI.</b> Membuat resi memotong saldo, lalu pelanggan otomatis menerima email.'}<br>Saldo${uji() ? ' uji' : ''}: <b>${rp(i.saldo)}</b></div>`;
-        if (!i.alamat) {
+        if (!i.alamat || S.ubahAlamat) {
+            const a = i.alamat || {}, v = x => ` value="${esc(x || '')}"`;
             el.innerHTML = kepala + `<div class="rk-card"><div class="rk-prod">Alamat pengirim</div>
-                <div class="rk-hint">Isi sekali saja. Kecamatan mengikuti asal ongkir toko (Ngemplak, Sleman).</div>
+                <div class="rk-hint">${i.alamat ? 'Dipakai untuk resi berikutnya. Resi yang sudah dibuat tidak berubah.' : 'Isi sekali saja.'} Kecamatan tetap Ngemplak, Sleman, sama dengan asal ongkir di toko.</div>
                 <div class="rk-bar">
-                    <div class="rk-field"><label for="apiNama">NAMA PENGIRIM</label><input id="apiNama" type="text" maxlength="30"></div>
-                    <div class="rk-field"><label for="apiHp">NOMOR HP</label><input id="apiHp" type="tel" maxlength="20"></div>
-                    <div class="rk-field"><label for="apiPos">KODE POS</label><input id="apiPos" type="text" inputmode="numeric" maxlength="5"></div>
+                    <div class="rk-field"><label for="apiNama">NAMA PENGIRIM</label><input id="apiNama" type="text" maxlength="30"${v(a.nama)}></div>
+                    <div class="rk-field"><label for="apiHp">NOMOR HP</label><input id="apiHp" type="tel" maxlength="20"${v(a.hp)}></div>
+                    <div class="rk-field"><label for="apiPos">KODE POS</label><input id="apiPos" type="text" inputmode="numeric" maxlength="5"${v(a.pos)}></div>
                 </div>
-                <div class="rk-bar"><div class="rk-field"><label for="apiAlamat">ALAMAT LENGKAP</label><input id="apiAlamat" type="text" maxlength="300"></div></div>
-                <button class="add-btn" style="margin-top:14px" data-act="api-alamat">SIMPAN ALAMAT</button></div>`;
+                <div class="rk-bar"><div class="rk-field"><label for="apiAlamat">ALAMAT LENGKAP</label><input id="apiAlamat" type="text" maxlength="300"${v(a.teks)}></div></div>
+                <button class="add-btn" style="margin-top:14px" data-act="api-alamat">SIMPAN ALAMAT</button>${i.alamat ? '<button class="btn-sm btn-bukti rk-btn-fit" style="margin-top:12px" data-act="api-alamat-tutup">BATAL</button>' : ''}</div>`;
             return;
         }
         el.innerHTML = kepala + `<div class="rk-bar">
                 <div class="rk-field"><label for="apiGram">BERAT PER KAOS (GRAM)</label><input id="apiGram" type="number" min="100" max="5000" value="${esc(S.cfg.gram)}"></div>
                 <div class="rk-field"><label for="apiCara">CARA KIRIM</label><select id="apiCara"><option value="jemput">DIJEMPUT KURIR</option><option value="antar"${S.cfg.cara === 'antar' ? ' selected' : ''}>ANTAR SENDIRI KE GERAI</option></select></div>
-                <div class="rk-field" id="apiJemputWrap"${S.cfg.cara === 'antar' ? ' hidden' : ''}><label for="apiJemput">WAKTU JEMPUT (WIB)</label><input id="apiJemput" type="datetime-local" value="${esc(jemput)}"></div>
+                <div class="rk-field" id="apiJemputWrap"${S.cfg.cara === 'antar' ? ' style="display:none"' : ''}><label for="apiJemput">WAKTU JEMPUT (WIB)</label><input id="apiJemput" type="datetime-local" value="${esc(jemput)}"></div>
             </div>
-            <div class="rk-hint">Dikirim dari: ${esc(i.alamat.nama)}, ${esc(i.alamat.teks)}</div>` + rencanaHTML();
+            <div class="rk-hint">Dikirim dari: ${esc(i.alamat.nama)}, ${esc(i.alamat.teks)}</div>
+            <button class="btn-sm btn-bukti rk-btn-fit" style="margin:-6px 0 16px" data-act="api-alamat-ubah">UBAH ALAMAT</button>` + rencanaHTML();
     }
     function rencanaHTML() {
         const r = S.rencana;
@@ -86,7 +88,7 @@ export function initKirimApi({ deps, $, orders, idOf, cek, refresh }) {
             ${kurang ? '<div class="rk-note">Saldo tidak cukup untuk semua pesanan ini.</div>' : ''}
             ${S.sibuk ? '' : `<div class="rk-krow-actions">
                 <button class="btn-sm btn-bukti" data-act="api-tutup">${siap.length ? 'BATAL' : 'TUTUP'}</button>
-                ${siap.length ? `<button class="btn-sm btn-approve" data-act="api-buat"${kurang ? ' disabled' : ''}>BUAT ${siap.length} RESI${uji() ? ' UJI' : ''}</button>` : ''}</div>`}</div>`;
+                ${siap.length ? `<button class="btn-sm btn-approve" data-act="api-buat"${kurang ? ' disabled style="opacity:.4;cursor:not-allowed"' : ''}>BUAT ${siap.length} RESI${uji() ? ' UJI' : ''}</button>` : ''}</div>`}</div>`;
     }
     const tombol = o => {
         const id = esc(o.id), u = S.uji.get(o.id), b = (act, kelas, l) => `<button class="btn-sm ${kelas}" data-act="${act}" data-id="${id}">${l}</button>`;
@@ -100,6 +102,7 @@ export function initKirimApi({ deps, $, orders, idOf, cek, refresh }) {
     /* ---------- langkah 1: ongkir ---------- */
     async function siapkan(list) {
         if (S.sibuk) return;
+        if (S.ubahAlamat) return deps.toast('SIMPAN ATAU BATALKAN UBAH ALAMAT DULU', true);
         if (!S.info || !S.info.alamat) return deps.toast(S.info ? 'ISI ALAMAT PENGIRIM DULU' : 'API.CO.ID BELUM TERHUBUNG', true);
         if (!list.length) return deps.toast('PILIH MINIMAL 1 ORDER DULU', true);
         S.sibuk = true;
@@ -177,7 +180,7 @@ export function initKirimApi({ deps, $, orders, idOf, cek, refresh }) {
         } catch (e) { deps.toast(e.message, true); }
     }
     async function simpanAlamat() {
-        try { await minta('alamat', { nama: $('apiNama').value, hp: $('apiHp').value, pos: $('apiPos').value, alamat: $('apiAlamat').value }); deps.toast('ALAMAT DISIMPAN ✓'); await muat(); }
+        try { await minta('alamat', { nama: $('apiNama').value, hp: $('apiHp').value, pos: $('apiPos').value, alamat: $('apiAlamat').value }); S.ubahAlamat = false; S.rencana = null; deps.toast('ALAMAT DISIMPAN ✓'); await muat(); }
         catch (e) { deps.toast(e.message, true); }
     }
 
@@ -187,6 +190,7 @@ export function initKirimApi({ deps, $, orders, idOf, cek, refresh }) {
         klik(act, id) {
             if (act === 'api-muat') return muat();
             if (act === 'api-alamat') return simpanAlamat();
+            if (act === 'api-alamat-ubah' || act === 'api-alamat-tutup') { if (S.sibuk) return; S.ubahAlamat = act === 'api-alamat-ubah'; return gambar(); }
             if (act === 'api-kirim') return siapkan(orders().filter(o => o.id === id));
             if (act === 'api-buat') return buat();
             if (act === 'api-paksa') return buat(id);
