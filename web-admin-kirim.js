@@ -564,7 +564,7 @@ export function initRekapKirim(deps) {
             .filter(o => st.ship === 'semua' || statusKirimOf(o) === st.ship)
             .filter(o => !pk || itemsOrder(o).some(i => normKey(i.nama) === pk))
             .filter(o => !q || [o.nama, idOf(o), o.orderNo, o.kodePelunasan, o.wa, hpKirim(o.wa), o.resi].some(v => normKey(v).includes(q)))
-            .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(a.id).localeCompare(String(b.id)))   // terbaru di atas;
+            .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(a.id).localeCompare(String(b.id)));   // terbaru di atas
     }
 
     function renderKirim() {
