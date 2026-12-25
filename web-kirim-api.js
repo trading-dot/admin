@@ -1,7 +1,7 @@
 /* Tab Pengiriman > API.CO.ID: buat resi J&T dengan satu tombol lewat server toko (payment-worker/kirim.js).
    Alurnya selalu dua langkah: KIRIM = hitung ongkir dan tampilkan ringkasan, BUAT RESI = baru memotong saldo.
    Mode "uji" tidak menyimpan resi ke pesanan dan tidak mengirim email ke pelanggan. */
-import { esc, normKey, ekstrakKecamatan, totalPcsOrder } from './web-admin-kirim.js?v=20261225';
+import { esc, normKey, ekstrakKecamatan, totalPcsOrder } from './web-admin-kirim.js?v=20261226';
 import { PAYMENT_API } from './web-payment-config.js';
 
 const WILAYAH = 'https://fucktherules.my.id/wilayah.json?v=1';

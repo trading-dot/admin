@@ -564,7 +564,7 @@ export function initRekapKirim(deps) {
             .filter(o => st.ship === 'semua' || statusKirimOf(o) === st.ship)
             .filter(o => !pk || itemsOrder(o).some(i => normKey(i.nama) === pk))
             .filter(o => !q || [o.nama, idOf(o), o.orderNo, o.kodePelunasan, o.wa, hpKirim(o.wa), o.resi].some(v => normKey(v).includes(q)))
-            .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id).localeCompare(String(b.id)));
+            .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(a.id).localeCompare(String(b.id)))   // terbaru di atas;
     }
 
     function renderKirim() {
@@ -832,7 +832,7 @@ export function initRekapKirim(deps) {
     // init
     buildRekap();
     buildKirim();
-    import('./web-kirim-api.js?v=1').then(m => {
+    import('./web-kirim-api.js?v=2').then(m => {
         api = m.initKirimApi({ deps, $, orders, idOf, cek: cekJnt, refresh });
         if (S.sub === 'api') api.buka();
         renderKirim();
