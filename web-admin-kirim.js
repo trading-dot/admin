@@ -255,10 +255,12 @@ export function initRekapKirim(deps) {
     const S = {
         rekap: { produk: null, status: 'paid', q: '', warna: '', size: '', rekaps: [] },
         sub: 'kirimaja',
-        kirim: { kirimaja: mkK(), jnt: mkK() },
+        kirim: { kirimaja: mkK(), jnt: mkK(), api: mkK() },
         detail: { id: null, mode: null },
         cfg: loadCfg()
     };
+    const SUBS = ['kirimaja', 'jnt', 'api'];
+    let api = null;                                                   // modul API.CO.ID, dimuat terpisah di bagian init
     const idOf = o => deps.idOrder(o);
     const orders = () => deps.getOrders() || [];
     const produk = () => deps.getProduk() || [];
@@ -508,7 +510,7 @@ export function initRekapKirim(deps) {
                 </div>
                 <div class="rk-hint">Pembayaran selalu <b>non cod</b>. Nilai Barang diisi otomatis dari harga kaos tiap order. Pengaturan tersimpan di browser ini.
                     <button class="btn-sm btn-bukti" style="max-width:170px;margin-top:8px;display:block" data-act="cfg-reset">KEMBALIKAN DEFAULT</button></div>
-            </details>` : ''}
+            </details>` : ''}${sub === 'api' ? '<div id="kApi"></div>' : ''}
             <div class="rk-bar">
                 <div class="rk-field rk-grow"><input id="kQ-${sub}" type="search" placeholder="Cari nama, Order ID, HP, atau resi…" autocomplete="off"></div>
             </div>
@@ -522,7 +524,7 @@ export function initRekapKirim(deps) {
                 <span class="rk-muted" id="kSelInfo-${sub}"></span>
             </div>
             <div class="rk-actionbar">
-                <button class="add-btn" data-act="copy-bulk" data-sub="${sub}" id="kBulk-${sub}"><i class="fas fa-copy"></i> SALIN BANYAK ORDER (0)</button>
+                <button class="add-btn" data-act="${sub === 'api' ? 'api-bulk' : 'copy-bulk'}" data-sub="${sub}" id="kBulk-${sub}"></button>
                 <select id="kBulkSt-${sub}" class="rk-sel-sm">${Object.entries(STATUS_KIRIM).map(([k, v]) => `<option value="${k}">${v.toUpperCase()}</option>`).join('')}</select>
                 <button class="btn-sm btn-bukti rk-btn-fit" data-act="bulk-status" data-sub="${sub}">UBAH STATUS TERPILIH</button>
             </div>
@@ -532,11 +534,12 @@ export function initRekapKirim(deps) {
         <div class="filter-bar">
             <button class="filter-btn active" id="kTab-kirimaja" data-act="sub" data-sub="kirimaja">KIRIMAJA</button>
             <button class="filter-btn" id="kTab-jnt" data-act="sub" data-sub="jnt">J&amp;T EXPRESS</button>
+            <button class="filter-btn" id="kTab-api" data-act="sub" data-sub="api">API.CO.ID</button>
         </div>
-        <div class="rk-hint" style="margin-top:-8px;margin-bottom:14px">Fitur ini hanya menyiapkan teks untuk ditempel ke KirimAja / J&amp;T. Tidak mengirim pesanan atau membuat resi otomatis.</div>
-        ${panel('kirimaja')}${panel('jnt')}`;
+        <div class="rk-hint" id="kHint" style="margin-top:-8px;margin-bottom:14px">Fitur ini hanya menyiapkan teks untuk ditempel ke KirimAja / J&amp;T. Tidak mengirim pesanan atau membuat resi otomatis.</div>
+        ${SUBS.map(panel).join('')}`;
 
-        ['kirimaja', 'jnt'].forEach(sub => {
+        SUBS.forEach(sub => {
             const st = S.kirim[sub];
             $('kQ-' + sub).addEventListener('input', e => { st.q = e.target.value; renderKirimList(sub); });
             $('kProd-' + sub).addEventListener('change', e => { st.produk = e.target.value; renderKirimList(sub); });
@@ -567,7 +570,7 @@ export function initRekapKirim(deps) {
     function renderKirim() {
         if (!$('kirimRoot') || !$('kPanel-kirimaja')) return;
         const msg = stateMsg();
-        ['kirimaja', 'jnt'].forEach(sub => {
+        SUBS.forEach(sub => {
             const list = $('kList-' + sub);
             if (msg) {
                 list.innerHTML = msg; S.kirim[sub].visible = []; updateSelUI(sub);
@@ -607,10 +610,10 @@ export function initRekapKirim(deps) {
                     <div class="rk-krow-line">${ringkasItems(o)}</div>
                     <div class="rk-krow-line">${esc(d.hp || '(HP kosong)')}</div>
                     <div class="rk-krow-line rk-addr">${esc(d.alamat || '(alamat kosong)')}</div>
-                    ${o.resi ? `<div class="rk-krow-line">RESI: <b>${esc(o.resi)}</b></div>` : ''}
+                    ${o.resi ? `<div class="rk-krow-line">RESI: <b>${esc(o.resi)}</b></div>` : ''}${sub === 'api' && api ? api.baris(o) : ''}
                     <div class="rk-krow-actions" data-stop>
                         <button class="btn-sm btn-bukti" data-act="detail" data-id="${esc(o.id)}">DETAIL</button>
-                        <button class="btn-sm btn-approve" data-act="copy-one" data-sub="${sub}" data-id="${esc(o.id)}">SALIN FORMAT ${fmtLabel}</button>
+                        ${sub === 'api' ? (api ? api.tombol(o) : '') : `<button class="btn-sm btn-approve" data-act="copy-one" data-sub="${sub}" data-id="${esc(o.id)}">SALIN FORMAT ${fmtLabel}</button>`}
                     </div>
                 </div>
             </div>`;
@@ -622,17 +625,19 @@ export function initRekapKirim(deps) {
         const st = S.kirim[sub];
         const n = st.visible.filter(o => st.sel.has(o.id)).length;
         const b = $('kBulk-' + sub), info = $('kSelInfo-' + sub), all = $('kAll-' + sub);
-        if (b) b.innerHTML = `<i class="fas fa-copy"></i> SALIN BANYAK ORDER (${n})`;
+        if (b) b.innerHTML = sub === 'api' ? `<i class="fas fa-paper-plane"></i> KIRIM TERPILIH (${n})` : `<i class="fas fa-copy"></i> SALIN BANYAK ORDER (${n})`;
         if (info) info.textContent = `${n} dipilih · ${st.visible.length} tampil`;
         if (all) all.checked = st.visible.length > 0 && n === st.visible.length;
     }
 
     function switchSub(sub) {
         S.sub = sub;
-        ['kirimaja', 'jnt'].forEach(s => {
+        SUBS.forEach(s => {
             $('kPanel-' + s).style.display = s === sub ? 'block' : 'none';
             $('kTab-' + s).classList.toggle('active', s === sub);
         });
+        $('kHint').style.display = sub === 'api' ? 'none' : '';
+        if (sub === 'api' && api) api.buka();
         if (S.detail.id) renderDetail();
     }
 
@@ -729,10 +734,10 @@ export function initRekapKirim(deps) {
             ${o.resi ? `<button class="btn-sm btn-reject rk-btn-fit" data-act="del-resi" data-id="${esc(o.id)}"><i class="fas fa-trash"></i></button>` : ''}
         </div>
         <div class="rk-hint">Resi disimpan ke order dan ke data Pantau Pesanan / Cek Resi (fungsi yang sama dengan kolom resi di tab ORDER).</div>
-        <div class="rk-sub">FORMAT ${namaFormat(sub)}</div>
+        ${sub === 'api' ? '' : `<div class="rk-sub">FORMAT ${namaFormat(sub)}</div>
         ${miss.length ? `<div class="rk-note">Data belum lengkap: ${esc(miss.join('; '))}</div>` : ''}
         <textarea id="dPreview" class="rk-preview" readonly rows="${sub === 'kirimaja' ? 13 : 4}">${esc(teksOrder(o, sub))}</textarea>
-        <button class="add-btn" style="width:100%;justify-content:center;margin-top:10px" data-act="copy-preview" data-id="${esc(o.id)}" data-sub="${sub}"><i class="fas fa-copy"></i> SALIN TEKS</button>`;
+        <button class="add-btn" style="width:100%;justify-content:center;margin-top:10px" data-act="copy-preview" data-id="${esc(o.id)}" data-sub="${sub}"><i class="fas fa-copy"></i> SALIN TEKS</button>`}`;
     }
     function refreshPreview() {
         const ta = $('dPreview');
@@ -776,6 +781,7 @@ export function initRekapKirim(deps) {
         const act = el.dataset.act, id = el.dataset.id, sub = el.dataset.sub;
         if (act === 'sel') return;                                   // ditangani event 'change'
         if ((act === 'row-rekap' || act === 'row-kirim') && e.target.closest('[data-stop]')) return;
+        if (act.startsWith('api-') && act !== 'api-bulk') return api && api.klik(act, id);
         switch (act) {
             case 'row-rekap': return openDetail(id, 'rekap');
             case 'row-kirim': case 'detail': return openDetail(id, 'kirim');
@@ -784,6 +790,7 @@ export function initRekapKirim(deps) {
             case 'sub': return switchSub(sub);
             case 'reload': return deps.reload();
             case 'salin-rekap': { const r = S.rekap.rekaps[Number(el.dataset.i)]; return r && salin(teksRekap(r), 'REKAP TERSALIN ✓'); }
+            case 'api-bulk': return api && api.siapkan(S.kirim.api.visible.filter(o => S.kirim.api.sel.has(o.id)));
             case 'copy-one': return salinSatu(id, sub);
             case 'copy-bulk': return salinBanyak(sub);
             case 'bulk-status': return bulkStatus(sub);
@@ -805,7 +812,7 @@ export function initRekapKirim(deps) {
             updateSelUI(t.dataset.sub);
         } else if (t.id === 'dStatusKirim') {
             simpanStatusKirim(t.dataset.id, t.value);
-        }
+        } else if (api) api.ubah(t);
     }
 
     function refresh(force) {
@@ -825,6 +832,11 @@ export function initRekapKirim(deps) {
     // init
     buildRekap();
     buildKirim();
+    import('./web-kirim-api.js?v=1').then(m => {
+        api = m.initKirimApi({ deps, $, orders, idOf, cek: cekJnt, refresh });
+        if (S.sub === 'api') api.buka();
+        renderKirim();
+    }).catch(e => console.error('Modul API.CO.ID gagal dimuat:', e));   // tab lain tetap jalan
     document.addEventListener('click', e => {
         if (e.target.id === 'modalRkDetail') return closeDetail();   // klik area gelap di luar kotak
         if (e.target.closest('#rekapRoot, #kirimRoot, #modalRkDetail')) onClick(e);

@@ -1941,7 +1941,7 @@ window.tutupPo = async (pid, closed) => {
 // Memakai data allOrders/allProduk yang sama dengan tab ORDER. Penulisan: statusKirim (field baru, hanya admin lewat rules orders update)
 // dan resi lewat adminSimpanResi() yang sudah ada (order + Pantau/Cek Resi).
 // Dimuat dengan import() dinamis: bila file ini gagal dimuat, fitur admin lama tetap berjalan normal.
-import('./web-admin-kirim.js?v=20261025').then(({ initRekapKirim }) => {
+import('./web-admin-kirim.js?v=20261225').then(({ initRekapKirim }) => {
     rk = initRekapKirim({
         getOrders: () => allOrders,
         getProduk: () => allProduk,
@@ -1951,6 +1951,8 @@ import('./web-admin-kirim.js?v=20261025').then(({ initRekapKirim }) => {
         toast: (m, isErr) => window.showToast(m, isErr),
         setStatusKirim: (o, status) => updateDoc(doc(adminDb, 'orders', o.id), { statusKirim: status }),
         simpanResi: (o, resi) => adminSimpanResi(o, resi),
+        tandaiKirim: (o, isi) => updateDoc(doc(adminDb, 'orders', o.id), isi),
+        token: async () => { if (!adminAuth.currentUser) throw new Error('Login admin habis. Muat ulang halaman.'); return adminAuth.currentUser.getIdToken(); },
         patchOrder: (id, patch) => { allOrders = allOrders.map(x => x.id === id ? { ...x, ...patch } : x); renderOrders(true); }
     });
     rk.refresh();
