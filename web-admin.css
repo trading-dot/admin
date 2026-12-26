@@ -316,7 +316,8 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .badge-pre { background: var(--lav); }
 .badge-ready { background: var(--mint); }
 .badge-sold { background: var(--rose); }
-.produk-actions { display: flex; gap: 6px; margin-top: auto; }
+.produk-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.produk-actions .btn-sheet { flex: 1 0 100%; }
 
 .voucher-card { padding: 18px; background: #fffdf3; border-style: dashed; }
 .voucher-code { font-family: ui-monospace, Menlo, monospace; font-size: 19px; font-weight: 800; letter-spacing: 1px; margin-bottom: 2px; word-break: break-all; }

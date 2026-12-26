@@ -19,6 +19,7 @@ import {
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 import { deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { adminDb } from "./web-firebase.js?v=20261045";
+import { barisProduk, keCSV } from "./katalog-meta.js?v=1";
 
 let allOrders = [];
 let allProduk = [];
@@ -768,11 +769,32 @@ function renderProduk() {
                         <div class="btn-icon" title="Turunkan" onclick="moveProdukDown('${p.id}')">↓</div>
                         <div class="btn-icon" title="Edit" onclick="editProduk('${p.id}')"><i class="fas fa-pen"></i></div>
                         <div class="btn-icon del" title="Hapus" onclick="hapusProduk('${p.id}')"><i class="fas fa-trash"></i></div>
+                        <div class="btn-icon btn-sheet" title="Unduh sheet Meta" onclick="unduhSheetMeta('${p.id}')"><i class="fas fa-file-download"></i> Sheet Meta</div>
                     </div>
                 </div>
             </div>`).join('')}
         </div>`;
 }
+
+// ===== SHEET KATALOG META =====
+// Cadangan dari link otomatis https://fucktherules.my.id/katalog-meta.csv. Unggah di Commerce Manager > Katalog > Sumber Data.
+// id = satu produk/aksesoris; kosong = semua yang Pre Order / Ready.
+window.unduhSheetMeta = (id) => {
+    const semua = [...allProduk, ...allAks.map(a => ({ ...a, acc: true }))];
+    const pilih = id ? semua.filter(p => p.id === id) : semua.filter(p => (p.badge === 'pre' || p.badge === 'ready') && !p.poClosed);
+    if (!pilih.length) return showToast('TIDAK ADA PRODUK AKTIF', true);
+    const stok = Object.fromEntries(Object.values(stokDocs).map(d => [d.id, Number(d.qty) || 0]));
+    const baris = [], gagal = [];
+    for (const p of pilih) { const h = barisProduk(p, stok); baris.push(...h.baris); if (h.masalah.length) gagal.push(`${p.nama || 'Tanpa nama'}: ${h.masalah.join(', ')}`); }
+    if (gagal.length) alert('Belum bisa masuk sheet, lengkapi dulu:\n\n' + gagal.join('\n'));
+    if (!baris.length) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([keCSV(baris)], { type: 'text/csv;charset=utf-8' }));
+    a.download = `katalog-meta-${id ? baris[0].link.split('/').pop() : 'semua'}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    showToast(`SHEET META: ${baris.length} VARIAN ✓`);
+};
 
 window.openModalProduk = () => {
     editingProdukId = null;
@@ -1013,6 +1035,7 @@ function renderAksesoris() {
                         <div class="btn-icon" title="Turunkan" onclick="moveAksesorisDown('${p.id}')">↓</div>
                         <div class="btn-icon" title="Edit" onclick="editAksesoris('${p.id}')"><i class="fas fa-pen"></i></div>
                         <div class="btn-icon del" title="Hapus" onclick="hapusAksesoris('${p.id}')"><i class="fas fa-trash"></i></div>
+                        <div class="btn-icon btn-sheet" title="Unduh sheet Meta" onclick="unduhSheetMeta('${p.id}')"><i class="fas fa-file-download"></i> Sheet Meta</div>
                     </div>
                 </div>
             </div>`).join('')}

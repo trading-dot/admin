@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link rel="stylesheet" href="web-admin.css?v=20261041">
+    <link rel="stylesheet" href="web-admin.css?v=20261042">
     <link rel="stylesheet" href="web-embed.css">
     <script src="bridge.js" data-app="web"></script>
 </head>
@@ -186,9 +186,14 @@
                     <div class="page-title">Produk</div>
                     <div class="page-desc">Kelola katalog produk FvcktheRules</div>
                 </div>
-                <button class="add-btn" onclick="openModalProduk()">
-                    <i class="fas fa-plus"></i> Tambah
-                </button>
+                <div class="header-actions">
+                    <button class="add-btn secondary" onclick="unduhSheetMeta()">
+                        <i class="fas fa-file-download"></i> Sheet Meta
+                    </button>
+                    <button class="add-btn" onclick="openModalProduk()">
+                        <i class="fas fa-plus"></i> Tambah
+                    </button>
+                </div>
             </div>
             <div id="produkList"><div class="loading"><i class="fas fa-spinner fa-spin"></i> Memuat...</div></div>
         </div>
@@ -754,6 +759,6 @@
     </div>
 </div>
 
-<script type="module" src="web-admin.js?v=20261227"></script>
+<script type="module" src="web-admin.js?v=20261228"></script>
 </body>
 </html>
