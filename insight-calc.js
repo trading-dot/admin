@@ -48,8 +48,10 @@ const PAID = ["dp", "lunas", "selesai", "dikirim"];
 export const isPaid = o => PAID.includes(String(o.status || "").toLowerCase());
 export function normOrder(o) {
   const items = Array.isArray(o.produk) ? o.produk : (o.produk ? [{ nama: o.produk }] : []);
-  return { id: o.id, kode: o.kodePelunasan || o.orderNo || o.id, orderNo: o.orderNo || "", nama: o.nama || "", t: toMs(o.createdAt), status: String(o.status || "pending").toLowerCase(), total: num(o.totalAkhir != null ? o.totalAkhir : o.total), sisa: num(o.sisaBayar != null ? o.sisaBayar : o.sisa), ongkir: num(o.ongkir), isPO: !!o.isPO, sumber: String(o.sumber || "").toLowerCase() === "game" ? "game" : "web", resi: o.resi || "", items: items.map(i => ({ nama: String(i.nama || i.name || ""), qty: Math.max(1, num(i.qty != null ? i.qty : (i.jumlah != null ? i.jumlah : 1))) })) };
+  return { id: o.id, kode: o.kodePelunasan || o.orderNo || o.id, orderNo: o.orderNo || "", nama: o.nama || "", t: toMs(o.createdAt), status: String(o.status || "pending").toLowerCase(), total: num(o.totalAkhir != null ? o.totalAkhir : o.total), sisa: num(o.sisaBayar != null ? o.sisaBayar : o.sisa), ongkir: num(o.ongkir), isPO: !!o.isPO, sumber: String(o.sumber || "").toLowerCase() === "game" ? "game" : "web", resi: o.resi || "", kirim: String(o.statusKirim || ""), items: items.map(i => ({ nama: String(i.nama || i.name || ""), qty: Math.max(1, num(i.qty != null ? i.qty : (i.jumlah != null ? i.jumlah : 1))) })) };
 }
+/* Lunas, belum ada resi, dan belum ditandai dikirim (rumus sama dengan perluKirim di web-admin-kirim.js) */
+export const needShip = o => o.status === "lunas" && !o.resi && o.kirim !== "dikirim";
 /* Pembeli per sumber: order berbayar dipisah antara game (sumber "game") dan web utama (tanpa penanda). */
 export function sourceSummary(orders, today) {
   const mo = monthOf(today), mk = () => ({ monthN: 0, paidN: 0, omzet: 0, unpaidN: 0 }), r = { game: mk(), web: mk() };
@@ -74,18 +76,20 @@ export function salesSummary(orders, today) {
   });
   return { by, status, months, todayN, monthN, monthOmzet, piutang, paidN, top: Object.entries(top).sort((a, b) => b[1] - a[1]) };
 }
-export function parseStock(p) {
-  const sizes = String(p.ukuran || p.sizes || "").split("/").map(s => s.trim()).filter(Boolean), st = String(p.stok != null ? p.stok : "").split("/").map(s => s.trim()).filter(s => s !== "");
-  const per = st.map((v, i) => ({ size: sizes[i] || (st.length > 1 ? String(i + 1) : ""), n: Math.max(0, num(v)) }));
-  return { per, total: per.reduce((a, x) => a + x.n, 0) };
+/* Stok asli ada di koleksi "stok" (1 dokumen per warna + ukuran, sama dengan tab Stok). Field "stok" di produk hanya daftar ukuran.
+   Tanpa dokumen stok = tidak dibatasi (total null). */
+export function stockRows(produk, aksesoris, stok = []) {
+  const byPid = {}; stok.forEach(d => { if (d && d.pid) (byPid[d.pid] = byPid[d.pid] || []).push(d); });
+  const row = kind => p => {
+    const docs = byPid[p.id], per = {};
+    (docs || []).forEach(d => { const k = d.size === "-" ? "stok" : String(d.size || ""); per[k] = (per[k] || 0) + Math.max(0, num(d.qty)); });
+    const list = Object.entries(per).map(([size, n]) => ({ size, n }));
+    return { name: p.nama || p.name || "", kind, badge: p.badge || "", poOpen: p.badge === "pre" && !p.poClosed, per: list, total: docs ? list.reduce((a, x) => a + x.n, 0) : null };
+  };
+  return [...produk.map(row("Produk")), ...aksesoris.map(row("Aksesoris"))].filter(r => r.name);
 }
-export function stockRows(produk, aksesoris) {
-  const rows = [];
-  produk.forEach(p => { const s = parseStock(p); rows.push({ name: p.nama || p.name || "", kind: "Produk", badge: p.badge || "", poOpen: p.badge === "pre" && !p.poClosed, per: s.per, total: s.total }); });
-  aksesoris.forEach(p => { const s = parseStock(p); rows.push({ name: p.nama || p.name || "", kind: "Aksesoris", badge: p.badge || "", poOpen: p.badge === "pre" && !p.poClosed, per: s.per, total: s.total }); });
-  return rows.filter(r => r.name);
-}
-export const lowStock = rows => rows.filter(r => r.badge !== "pre" && r.badge !== "sold" && r.total <= 5);
+export const lowStock = rows => rows.filter(r => r.badge !== "pre" && r.badge !== "sold" && r.total !== null && r.total <= 5);
+export const soldWithStock = rows => rows.filter(r => r.badge === "sold" && r.total > 0);   // ditandai sold padahal barangnya masih ada
 export function moneySummary(tx, today) {
   const mo = monthOf(today), months = {}, grup = {}, last = [...tx].sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || "") || num(b.createdAt) - num(a.createdAt)).slice(0, 8);
   let kas = 0, masuk = 0, keluar = 0;
@@ -101,14 +105,14 @@ export function parseEv(arr) {
   return (Array.isArray(arr) ? arr : []).map(s => { const p = String(s).split("|"); return { t: Number(p[0]) || 0, site: p[1] || "", k: p[2] || "", d: p.slice(3).join("|") }; }).filter(e => e.t && e.k).sort((a, b) => a.t - b.t);
 }
 const titleCase = s => String(s).replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+const KNOWN = { "/": "halaman utama", "/preorder": "menu Pre-Order", "/katalog": "Katalog", "/arsip": "Arsip", "/galeri": "Galeri", "/tentang": "halaman Tentang", "/berita": "Berita", "/diskusi": "Diskusi", "/pantau": "Pantau Pesanan", "/pelunasan": "Pelunasan", "/resi": "Cek Resi", "/index.html": "halaman utama" };
 /* nama halaman dari alamat (path) yang dicatat pelacak, per situs */
 export function pageLabel(site, path) {
   const p = String(path || "/").toLowerCase().replace(/\/+$/, "") || "/", seg = p.split("/").filter(Boolean);
   if (site === "game") return "membuka toko game 3D";
   if (site === "kota") return "membuka Kota 3D";
   if (site === "jurnal") return p === "/" || p === "/index.html" ? "membuka beranda Jurnal" : p === "/article.html" ? "membaca artikel Jurnal" : p === "/discussion.html" ? "membuka diskusi Jurnal" : "membuka halaman Jurnal " + p;
-  const known = { "/": "halaman utama", "/preorder": "menu Pre-Order", "/katalog": "Katalog", "/arsip": "Arsip", "/galeri": "Galeri", "/tentang": "halaman Tentang", "/berita": "Berita", "/diskusi": "Diskusi", "/pantau": "Pantau Pesanan", "/pelunasan": "Pelunasan", "/resi": "Cek Resi", "/index.html": "halaman utama" };
-  if (known[p]) return "membuka " + known[p];
+  if (KNOWN[p]) return "membuka " + KNOWN[p];
   if (p === "/keranjang") return "membuka keranjang";
   if (p === "/keranjang/form") return "membuka form pengiriman (keranjang)";
   if (p === "/keranjang/summary") return "melihat ringkasan pesanan (keranjang)";
@@ -192,10 +196,19 @@ export function timeline(events) {
   return out;
 }
 const optsText = o => o.ukuran && o.warna ? "memilih ukuran " + o.ukuran + " dan warna " + o.warna : o.ukuran ? "memilih ukuran " + o.ukuran : "memilih warna " + o.warna;
-const STAGE = [["bayar_ok", "Sudah bayar", 6], ["pesan", "Pesan, belum bayar", 5], ["bayar_buka", "Buka pembayaran", 5], ["alamat", "Isi alamat", 4], ["checkout", "Buka form kirim", 3], ["tas", "Masuk tas", 3], ["produk", "Lihat produk", 2]];
+const STAGE = [["bayar_ok", "Sudah bayar", 6], ["pesan", "Pesan, belum bayar", 5], ["bayar_buka", "Buka pembayaran", 5], ["ringkasan", "Lihat ringkasan", 4.5], ["alamat", "Isi alamat", 4], ["checkout", "Buka form kirim", 3], ["tas", "Masuk tas", 3], ["produk", "Lihat produk", 2]];
+/* Web utama mencatat produk, form, dan ringkasan sebagai "buka" + alamat halaman, bukan kode tersendiri: terjemahkan ke tahap. */
+export function stageKey(e) {
+  if (e.k === "ukuran" || e.k === "warna") return "produk";
+  if (e.k !== "buka" || e.site !== "web") return e.k;
+  const p = String(e.d || "/").toLowerCase().replace(/\/+$/, "") || "/", seg = p.split("/").filter(Boolean);
+  if (seg[1] === "form") return "checkout";
+  if (seg[1] === "summary") return "ringkasan";
+  return seg.length === 1 && !KNOWN[p] && !/^(keranjang|admin)/.test(seg[0]) ? "produk" : e.k;
+}
 /* ringkasan satu perangkat: jumlah aksi, jam pertama/terakhir, situs yang dikunjungi, tahap terjauh */
 export function deviceSummary(doc) {
   const ev = parseEv(doc.ev), sites = []; ev.forEach(e => { if (e.site && !sites.includes(e.site)) sites.push(e.site); });
-  let stage = ["", "Menjelajah", 1]; STAGE.forEach(s => { if (ev.some(e => e.k === s[0]) && s[2] > stage[2]) stage = s; });
+  const keys = new Set(ev.map(stageKey)); let stage = ["", "Menjelajah", 1]; STAGE.forEach(s => { if (keys.has(s[0]) && s[2] > stage[2]) stage = s; });
   return { dev: doc.dev || String(doc.id || "").split("_").slice(1).join("_"), ua: doc.ua || "", ev, n: ev.length, first: ev.length ? ev[0].t : 0, last: ev.length ? ev[ev.length - 1].t : 0, sites, stage: stage[1], paid: ev.some(e => e.k === "bayar_ok") };
 }

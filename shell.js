@@ -1,31 +1,63 @@
 import { onSession, loginEmail, loginGoogle, logoutAll, email } from "./auth.js";
 
-// ====== Struktur menu: kategori -> sub tab (label sama persis dengan panel aslinya) ======
-const NAV = [
-  { id: "insight", label: "Insight", icon: "fa-chart-line", src: "insight.html", tabs: [
-      [ "utama", "Utama" ], [ "ringkasan", "Ringkasan" ], [ "pengunjung", "Pengunjung" ], [ "aktivitas", "Aktivitas Pelanggan" ], [ "ai", "AI" ] ] },
-  { id: "web", label: "Web Utama", icon: "fa-store", src: "web.html", tabs: [
-      { g: "Transaksi" }, ["order", "Order"], ["rekap", "Rekap Pesanan"], ["kirim", "Pengiriman"], ["lacak", "Artikel PO"],
-      { g: "Toko" }, ["produk", "Produk"], ["aksesoris", "Aksesoris"], ["tata", "Tata Letak"], ["stok", "Stok"], ["voucher", "Voucher"],
-      { g: "Tampilan Web" }, ["galeri", "Galeri"], ["banner", "Banner"],
-      { g: "Pelanggan" }, ["pelanggan", "Member"] ] },
-  { id: "jurnal", label: "Jurnal", icon: "fa-newspaper", src: "jurnal.html", tabs: [
-      ["overview", "Overview"], ["review", "AI review"], ["articles", "Articles"], ["discussion", "Discussion"], ["settings", "Settings"] ] },
-  { id: "keuangan", label: "Keuangan", icon: "fa-wallet", src: "keuangan.html", tabs: [
-      ["dash", "Dasbor"], ["masuk", "Pemasukan"], ["keluar", "Pengeluaran"], ["kaos", "Rekap Kaos"], ["ongkir", "Ongkir"] ] },
-  { id: "kota", label: "Kota", icon: "fa-city", src: "kota.html", tabs: [
-      ["progres", "Progres Artikel"], ["sorotan", "Sorotan"], ["galeri", "Galeri Kota"] ] },
-  { id: "game", label: "Game", icon: "fa-gamepad", src: "game.html", tabs: [
-      { g: "Game" }, [ "dinding", "Dinding" ], [ "stiker", "Stiker" ], [ "musik", "Musik" ],
-      { g: "Kota" }, [ "dindingkota", "Dinding Kota" ], [ "stikerkota", "Stiker Kota" ] ] },
-  { id: "ai", label: "AI Office", icon: "fa-robot", href: "https://ai.fucktherules.my.id" },
+// ====== Struktur menu ======
+// Dikelompokkan menurut pekerjaan, bukan menurut asal panelnya. Tiap baris: [panel, tab, nama di menu, ikon, kata bantu pencarian].
+// panel + tab = alamat (#panel/tab) dan tidak boleh diubah: dipakai tautan antar panel dan bookmark.
+const PANEL = { insight: "insight.html", web: "web.html", jurnal: "jurnal.html", keuangan: "keuangan.html", kota: "kota.html", game: "game.html" };
+const MENU = [
+  { id: "jualan", label: "Jualan", open: true, items: [
+    ["insight", "utama", "Beranda", "fa-house", "utama ringkasan hari ini tugas kunjungan omzet"],
+    ["web", "order", "Order", "fa-box", "pesanan bayar lunas dp pelunasan bukti status minimal dp"],
+    ["web", "kirim", "Pengiriman", "fa-truck", "kirim resi ongkir kirimaja jnt j&t api alamat paket"],
+    ["web", "rekap", "Rekap Pesanan", "fa-clipboard-list", "jumlah kaos size ukuran warna vendor produksi"],
+    ["web", "lacak", "Kabar Pre Order", "fa-bullhorn", "artikel po update timeline pantau selesai"],
+    ["web", "pelanggan", "Pelanggan", "fa-users", "member pembeli akun email"] ] },
+  { id: "toko", label: "Toko", open: true, items: [
+    ["web", "produk", "Produk", "fa-tshirt", "kaos harga foto katalog sheet meta tambah"],
+    ["web", "aksesoris", "Aksesoris", "fa-glasses", "syal scarf topi stiker"],
+    ["web", "stok", "Stok", "fa-cubes", "sisa habis ukuran"],
+    ["web", "voucher", "Voucher", "fa-ticket-alt", "diskon promo kode gratis ongkir"],
+    ["web", "tata", "Urutan Produk", "fa-arrows-up-down", "tata letak susun posisi"],
+    ["web", "banner", "Banner", "fa-flag", "gambar depan homepage slider teks"],
+    ["web", "galeri", "Galeri Toko", "fa-images", "foto"] ] },
+  { id: "uang", label: "Keuangan", open: true, items: [
+    ["keuangan", "dash", "Ringkasan Kas", "fa-wallet", "dasbor saldo uang"],
+    ["keuangan", "masuk", "Pemasukan", "fa-arrow-down", "uang masuk"],
+    ["keuangan", "keluar", "Pengeluaran", "fa-arrow-up", "uang keluar biaya iklan"],
+    ["keuangan", "kaos", "Laba Kaos", "fa-coins", "rekap kaos vendor modal untung"],
+    ["keuangan", "ongkir", "Ongkir", "fa-truck-fast", "kurir selisih"] ] },
+  { id: "laporan", label: "Laporan", items: [
+    ["insight", "ringkasan", "Laporan Lengkap", "fa-chart-pie", "ringkasan grafik penjualan"],
+    ["insight", "pengunjung", "Pengunjung", "fa-chart-line", "kunjungan statistik traffic"],
+    ["insight", "aktivitas", "Aktivitas Pengunjung", "fa-shoe-prints", "pelanggan perangkat kalender"],
+    ["insight", "ai", "Tanya AI", "fa-robot", "chat agen"] ] },
+  { id: "jurnal", label: "Jurnal", items: [
+    ["jurnal", "overview", "Ringkasan Jurnal", "fa-newspaper", "overview"],
+    ["jurnal", "review", "Cek Tulisan AI", "fa-list-check", "ai review draf"],
+    ["jurnal", "articles", "Artikel", "fa-pen-nib", "articles berita tulisan"],
+    ["jurnal", "discussion", "Diskusi", "fa-comments", "discussion post"],
+    ["jurnal", "settings", "Atur Jurnal", "fa-gear", "settings pengaturan terbit otomatis"] ] },
+  { id: "kota", label: "Kota & Game", items: [
+    ["kota", "progres", "Progres di Kota", "fa-city", "artikel langkah pesanan"],
+    ["kota", "sorotan", "Sorotan Kota", "fa-star", "spotlight"],
+    ["kota", "galeri", "Foto Kota", "fa-camera", "galeri persetujuan"],
+    ["game", "dindingkota", "Dinding Kota", "fa-spray-can", "grafiti"],
+    ["game", "stikerkota", "Stiker Kota", "fa-note-sticky", ""],
+    ["game", "dinding", "Dinding Game", "fa-spray-can", "grafiti moderasi"],
+    ["game", "stiker", "Stiker Game", "fa-note-sticky", ""],
+    ["game", "musik", "Musik Game", "fa-music", "lagu youtube"] ] },
 ];
+const KANTOR_AI = "https://ai.fucktherules.my.id";
+// Tombol cepat di bawah layar HP: pekerjaan harian. Sisanya lewat tombol Menu.
+const CEPAT = [["insight", "utama", "Beranda", "fa-house"], ["web", "order", "Order", "fa-box"], ["web", "kirim", "Kirim", "fa-truck"], ["keuangan", "dash", "Kas", "fa-wallet"]];
 
 const $ = s => document.querySelector(s);
 const toast = (t) => { const e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), 3500); };
-const cats = NAV.filter(c => c.tabs);
+const SEMUA = MENU.flatMap(g => g.items.map(([cat, tab, label, icon, kata]) => ({ cat, tab, label, icon, kata, grup: g })));
+const cari = (cat, tab) => SEMUA.find(x => x.cat === cat && x.tab === tab) || SEMUA.find(x => x.cat === cat) || SEMUA[0];
 let cur = null;                        // {cat, tab}
-const frames = {};                     // cat.id -> iframe
+const frames = {};                     // panel -> iframe
+const angka = {};                      // "web/order" -> jumlah yang perlu dikerjakan (dikirim panel)
 
 // ====== Login ======
 const showErr = m => { const e = $("#loginErr"); e.textContent = m; e.style.display = m ? "block" : "none"; };
@@ -55,83 +87,106 @@ onSession(u => {
   if (!u) {                                       // keluar: buang semua iframe supaya tidak ada data tersisa
     Object.values(frames).forEach(f => f.remove());
     for (const k in frames) delete frames[k];
-    cur = null; closeDrawer(); return;
+    cur = null; for (const k in angka) delete angka[k]; lencana(); closeDrawer(); return;
   }
   $("#who").textContent = email() || "";
-  const [c, t] = location.hash.replace(/^#/, "").split("/");
-  go(c, t, true);
+  go(...alamat());
 });
 
-// ====== Drawer / hamburger ======
-const drawer = $("#drawer"), backdrop = $("#backdrop"), burger = $("#burger");
-function openDrawer() { drawer.classList.add("open"); backdrop.classList.add("show"); burger.setAttribute("aria-expanded", "true"); }
-function closeDrawer() { drawer.classList.remove("open"); backdrop.classList.remove("show"); burger.setAttribute("aria-expanded", "false"); }
-burger.onclick = () => drawer.classList.contains("open") ? closeDrawer() : openDrawer();
+// ====== Menu: tetap di kiri pada laptop, laci dari bawah pada HP ======
+const drawer = $("#drawer"), backdrop = $("#backdrop"), tombolMenu = $("#menuBtn");
+function openDrawer() { drawer.classList.add("open"); backdrop.classList.add("show"); tombolMenu.setAttribute("aria-expanded", "true"); }
+function closeDrawer() {
+  drawer.classList.remove("open"); backdrop.classList.remove("show"); tombolMenu.setAttribute("aria-expanded", "false");
+  if ($("#cariMenu").value) { $("#cariMenu").value = ""; saring(""); }
+}
+tombolMenu.onclick = () => drawer.classList.contains("open") ? closeDrawer() : openDrawer();
 backdrop.onclick = closeDrawer; $("#drawerClose").onclick = closeDrawer;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
 
-// Kategori diklik -> sub tab muncul di bawahnya (satu kategori terbuka sekali waktu)
+const SIMPAN = "fvck_admin_menu_v1";   // kelompok yang dibuka/ditutup, diingat di browser ini
+let buka = {};
+try { buka = JSON.parse(localStorage.getItem(SIMPAN) || "{}") || {}; } catch (e) { /* pakai bawaan */ }
+const terbuka = g => buka[g.id] ?? !!g.open;
+function aturGrup(id, v, simpan) {
+  const w = document.querySelector(`.grup[data-g="${id}"]`); if (!w) return;
+  w.classList.toggle("open", v); w.querySelector(".grup-h").setAttribute("aria-expanded", v);
+  if (simpan) { buka[id] = v; try { localStorage.setItem(SIMPAN, JSON.stringify(buka)); } catch (e) { /* storage diblokir */ } }
+}
+const tombol = (x, kelas) => {
+  const b = document.createElement("button");
+  b.className = kelas; b.dataset.k = x.cat + "/" + x.tab;
+  b.innerHTML = `<i class="fas ${x.icon}"></i><span>${x.label}</span><em hidden></em>`;
+  b.onclick = () => { go(x.cat, x.tab); closeDrawer(); };
+  return b;
+};
 function renderNav() {
   const nav = $("#nav"); nav.innerHTML = "";
-  NAV.forEach(c => {
-    if (c.href) {                                  // AI: hanya tautan, tanpa sub tab
-      const a = document.createElement("a");
-      a.className = "cat link"; a.href = c.href; a.target = "_blank"; a.rel = "noopener";
-      a.innerHTML = `<i class="fas ${c.icon}"></i><span>${c.label}</span><i class="fas fa-arrow-up-right-from-square ext"></i>`;
-      nav.append(a); return;
-    }
-    const b = document.createElement("button");
-    b.className = "cat"; b.dataset.cat = c.id; b.setAttribute("aria-expanded", "false");
-    b.innerHTML = `<i class="fas ${c.icon}"></i><span>${c.label}</span><i class="fas fa-chevron-down chev"></i>`;
-    const sub = document.createElement("div"); sub.className = "sub"; sub.dataset.sub = c.id;
-    c.tabs.forEach(t => {
-      if (t.g) { const g = document.createElement("div"); g.className = "sub-g"; g.textContent = t.g; sub.append(g); return; }
-      const s = document.createElement("button");
-      s.className = "sub-item"; s.dataset.cat = c.id; s.dataset.tab = t[0]; s.textContent = t[1];
-      s.onclick = () => { go(c.id, t[0]); closeDrawer(); };
-      sub.append(s);
-    });
-    b.onclick = () => toggleCat(c.id);
-    nav.append(b, sub);
+  MENU.forEach(g => {
+    const w = document.createElement("div"); w.className = "grup"; w.dataset.g = g.id;
+    const h = document.createElement("button"); h.className = "grup-h"; h.innerHTML = `<span>${g.label.replace("&", "&amp;")}</span><i class="fas fa-chevron-down"></i>`;
+    h.onclick = () => aturGrup(g.id, !w.classList.contains("open"), true);
+    const isi = document.createElement("div"); isi.className = "grup-isi";
+    SEMUA.filter(x => x.grup === g).forEach(x => isi.append(tombol(x, "item")));
+    w.append(h, isi); nav.append(w); aturGrup(g.id, terbuka(g));
   });
+  const a = document.createElement("a");
+  a.className = "item luar"; a.href = KANTOR_AI; a.target = "_blank"; a.rel = "noopener";
+  a.innerHTML = '<i class="fas fa-building"></i><span>Kantor AI</span><i class="fas fa-arrow-up-right-from-square ext"></i>';
+  nav.append(a);
+  const bar = $("#cepat");
+  CEPAT.forEach(([cat, tab, label, icon]) => bar.insertBefore(tombol({ cat, tab, label, icon }, "cepat"), tombolMenu));
 }
-function toggleCat(id, force) {
-  document.querySelectorAll(".cat[data-cat]").forEach(b => {
-    const open = b.dataset.cat === id && (force ?? b.getAttribute("aria-expanded") !== "true");
-    b.setAttribute("aria-expanded", open);
-    document.querySelector(`.sub[data-sub="${b.dataset.cat}"]`).classList.toggle("open", open);
+// Cari menu: cocok dengan nama atau kata bantu (mis. "resi" -> Pengiriman)
+function saring(q) {
+  q = q.trim().toLowerCase(); $("#nav").classList.toggle("mencari", !!q);
+  let ada = 0;
+  document.querySelectorAll("#nav .item[data-k]").forEach(b => {
+    const x = SEMUA.find(m => m.cat + "/" + m.tab === b.dataset.k), ok = !q || (x.label + " " + x.kata + " " + x.grup.label).toLowerCase().includes(q);
+    b.hidden = !ok; if (ok) ada++;
   });
+  document.querySelectorAll("#nav .grup").forEach(w => { w.hidden = !!q && !w.querySelector(".item:not([hidden])"); });
+  $("#navKosong").hidden = ada > 0;
+}
+$("#cariMenu").oninput = e => saring(e.target.value);
+$("#cariMenu").onkeydown = e => { if (e.key === "Enter") { const b = document.querySelector("#nav .item[data-k]:not([hidden])"); if (e.target.value.trim() && b) b.click(); } };
+
+function lencana() {
+  document.querySelectorAll("[data-k]").forEach(b => { const n = angka[b.dataset.k] || 0, e = b.querySelector("em"); e.textContent = n > 99 ? "99+" : n; e.hidden = !n; });
 }
 
 // ====== Navigasi ke panel ======
-function go(catId, tab, fromLoad) {
-  const c = cats.find(x => x.id === catId) || cats[0];
-  const first = c.tabs.find(t => Array.isArray(t));
-  const t = c.tabs.find(x => Array.isArray(x) && x[0] === tab) || first;
-
-  let f = frames[c.id];
+// Alamat: #panel/tab atau #panel/tab/saringan (mis. #web/order/dp = tab Order, hanya yang DP)
+const alamat = () => location.hash.replace(/^#/, "").split("/");
+function go(cat, tab, arg) {
+  const x = cari(cat, tab), pesan = { fvck: "tab", tab: x.tab, arg: arg || "" };
+  let f = frames[x.cat];
   if (!f) {                                        // buat iframe saat pertama dibuka, lalu dibiarkan hidup (state tidak hilang)
     f = document.createElement("iframe");
-    f.title = c.label; f.dataset.cat = c.id;
-    f.src = c.src + "#" + t[0];
-    f.onload = () => f.contentWindow.postMessage({ fvck: "tab", tab: f.dataset.tab }, location.origin);
-    $("#frames").append(f); frames[c.id] = f;
-  } else {
-    f.contentWindow.postMessage({ fvck: "tab", tab: t[0] }, location.origin);
-  }
-  f.dataset.tab = t[0];
-  Object.values(frames).forEach(x => x.classList.toggle("on", x === f));
+    f.title = x.label; f.dataset.cat = x.cat;
+    f.src = PANEL[x.cat] + "#" + x.tab;
+    f.onload = () => f.contentWindow.postMessage({ fvck: "tab", tab: f.dataset.tab, arg: f.dataset.arg }, location.origin);
+    $("#frames").append(f); frames[x.cat] = f;
+  } else f.contentWindow.postMessage(pesan, location.origin);
+  f.dataset.tab = x.tab; f.dataset.arg = arg || "";
+  Object.values(frames).forEach(y => y.classList.toggle("on", y === f));
 
-  cur = { cat: c.id, tab: t[0] };
-  $("#crumbCat").textContent = c.label; $("#crumbTab").textContent = t[1];
-  document.title = t[1] + " · " + c.label + " | Admin FvcktheRules";
-  document.querySelectorAll(".sub-item").forEach(b => b.classList.toggle("on", b.dataset.cat === c.id && b.dataset.tab === t[0]));
-  toggleCat(c.id, true);
-  history.replaceState(null, "", "#" + c.id + "/" + t[0]);
+  cur = { cat: x.cat, tab: x.tab };
+  $("#judul").textContent = x.label;
+  document.title = x.label + " | Admin FvcktheRules";
+  const k = x.cat + "/" + x.tab;
+  document.querySelectorAll("[data-k]").forEach(b => { b.classList.toggle("on", b.dataset.k === k); if (b.dataset.k === k) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  tombolMenu.classList.toggle("on", !CEPAT.some(c => c[0] === x.cat && c[1] === x.tab));
+  aturGrup(x.grup.id, true);
+  history.replaceState(null, "", "#" + k);
 }
 window.addEventListener("hashchange", () => {
-  const [c, t] = location.hash.replace(/^#/, "").split("/");
-  if (!$("#shell").hidden && (!cur || c !== cur.cat || t !== cur.tab)) go(c, t);
+  const [c, t, arg] = alamat();
+  if (!$("#shell").hidden && (!cur || c !== cur.cat || t !== cur.tab || arg)) go(c, t, arg);
+});
+window.addEventListener("message", e => {
+  if (e.origin !== location.origin || !e.data || e.data.fvck !== "angka") return;
+  Object.assign(angka, e.data.isi); lencana();
 });
 
 renderNav();

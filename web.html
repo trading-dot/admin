@@ -9,9 +9,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link rel="stylesheet" href="web-admin.css?v=20261042">
-    <link rel="stylesheet" href="web-embed.css">
-    <script src="bridge.js" data-app="web"></script>
+    <link rel="stylesheet" href="web-admin.css?v=20261230">
+    <link rel="stylesheet" href="web-embed.css?v=2">
+    <script src="bridge.js?v=2" data-app="web"></script>
 </head>
 <body data-tab="order">
 
@@ -104,42 +104,38 @@
 
         <!-- TAB ORDER -->
         <div class="tab-content active" id="tab-order">
-            <div class="header-row">
-                <div>
-                    <div class="page-title">Order</div>
-                    <div class="page-desc">Kelola order, status bayar, DP, dan pelunasan. Pembayaran lewat Midtrans tercatat otomatis. Timeline diatur per artikel di menu Artikel PO.</div>
-                </div>
-                <div class="header-actions">
-                    <button class="add-btn secondary" onclick="openModalPayment()"><i class="fas fa-wallet"></i> Minimal DP</button>
-                </div>
+            <div class="page-header">
+                <div class="page-title">Order</div>
+                <div class="page-desc">Ketuk satu order untuk melihat alamat, mengubah status, atau mengisi resi.</div>
             </div>
 
-            <div class="stat-row" id="orderStats">
-                <div class="stat-card"><div class="stat-label">Total order</div><div class="stat-val" id="stTotal">-</div></div>
-                <div class="stat-card c-sun"><div class="stat-label">Menunggu konfirmasi</div><div class="stat-val" id="stPending">-</div></div>
-                <div class="stat-card c-sky"><div class="stat-label">DP berjalan</div><div class="stat-val" id="stDp">-</div></div>
-                <div class="stat-card c-mint"><div class="stat-label">Lunas</div><div class="stat-val" id="stLunas">-</div></div>
-            </div>
-
-            <div class="filter-bar">
-                <button class="filter-btn active" onclick="filterOrder('semua',this)">Semua</button>
-                <button class="filter-btn" onclick="filterOrder('pending',this)">Pending</button>
-                <button class="filter-btn" onclick="filterOrder('dp',this)">DP</button>
-                <button class="filter-btn" onclick="filterOrder('lunas',this)">Lunas</button>
-                <button class="filter-btn" onclick="filterOrder('rejected',this)">Ditolak</button>
+            <div class="filter-bar geser" id="orderFilter">
+                <button class="filter-btn active" data-f="semua" onclick="filterOrder('semua',this)">Semua <b id="stTotal"></b></button>
+                <button class="filter-btn" data-f="pending" onclick="filterOrder('pending',this)">Belum bayar <b id="stPending"></b></button>
+                <button class="filter-btn" data-f="dp" onclick="filterOrder('dp',this)">DP <b id="stDp"></b></button>
+                <button class="filter-btn" data-f="lunas" onclick="filterOrder('lunas',this)">Lunas <b id="stLunas"></b></button>
+                <button class="filter-btn" data-f="rejected" onclick="filterOrder('rejected',this)">Ditolak <b id="stTolak"></b></button>
             </div>
 
             <div class="toolbar">
                 <div class="search-box">
                     <i class="fas fa-search"></i>
-                    <input type="search" id="orderSearch" placeholder="Cari nama, ID order, WA, atau email..." oninput="searchOrder(this.value)" autocomplete="off">
+                    <input type="search" id="orderSearch" placeholder="Cari nama, ID, atau WA" oninput="searchOrder(this.value)" autocomplete="off">
                 </div>
-                <select id="filterProduk" onchange="filterProdukOrder(this.value)">
+                <select id="filterProduk" onchange="filterProdukOrder(this.value)" aria-label="Saring menurut produk">
                     <option value="semua">Semua Produk</option>
                 </select>
-                <button class="btn-danger-outline" onclick="hapusProdukOrder()"><i class="fas fa-trash"></i> Hapus Semua Order</button>
-                <button class="btn-danger-outline" onclick="bersihkanPelunasanYatim()"><i class="fas fa-broom"></i> Bersihkan Sisa Pelunasan</button>
-                <button class="btn-danger-outline" onclick="bersihkanLacakYatim()"><i class="fas fa-broom"></i> Bersihkan Sisa Cek Pesanan</button>
+                <details class="mn" id="orderLain">
+                    <summary aria-label="Pengaturan dan pembersihan"><i class="fas fa-ellipsis-h"></i></summary>
+                    <div class="mn-isi">
+                        <button onclick="openModalPayment()"><i class="fas fa-wallet"></i> Atur minimal DP</button>
+                        <button onclick="sinkronSemuaOrder()"><i class="fas fa-sync"></i> Sinkronkan order lama</button>
+                        <div class="mn-judul">Pembersihan</div>
+                        <button onclick="bersihkanPelunasanYatim()"><i class="fas fa-broom"></i> Bersihkan sisa pelunasan</button>
+                        <button onclick="bersihkanLacakYatim()"><i class="fas fa-broom"></i> Bersihkan sisa cek pesanan</button>
+                        <button class="bahaya" onclick="hapusProdukOrder()"><i class="fas fa-trash"></i> Hapus order yang tampil</button>
+                    </div>
+                </details>
             </div>
 
             <div id="orderList">
@@ -147,16 +143,13 @@
                     <i class="fas fa-spinner fa-spin"></i> Memuat...
                 </div>
             </div>
-            <div style="margin-top:24px;">
-                <button onclick="sinkronSemuaOrder()" class="btn-sm btn-bukti btn-block"><i class="fas fa-sync"></i> Sinkronkan order lama (beri ID &amp; timeline)</button>
-            </div>
         </div>
 
         <!-- TAB REKAP PESANAN -->
         <div class="tab-content" id="tab-rekap">
             <div class="page-header">
                 <div class="page-title">Rekap Pesanan</div>
-                <div class="page-desc">Rekap per produk berdasarkan warna &amp; size dari order asli. Order DITOLAK tidak dihitung.</div>
+                <div class="page-desc">Jumlah kaos per warna dan ukuran, siap disalin untuk vendor. Order ditolak tidak dihitung.</div>
             </div>
             <div id="rekapRoot"></div>
         </div>
@@ -165,7 +158,7 @@
         <div class="tab-content" id="tab-kirim">
             <div class="page-header">
                 <div class="page-title">Pengiriman</div>
-                <div class="page-desc">Siapkan teks pengiriman KirimAja &amp; J&amp;T Express, catat status kirim dan nomor resi.</div>
+                <div class="page-desc">Order yang sudah dibayar. Salin datanya ke KirimAja atau J&amp;T, lalu isi nomor resi.</div>
             </div>
             <div id="kirimRoot"></div>
         </div>
@@ -173,8 +166,8 @@
         <!-- TAB LACAK PO -->
         <div class="tab-content" id="tab-lacak">
             <div class="page-header">
-                <div class="page-title">Artikel Pre Order</div>
-                <div class="page-desc">Tulis update sekali per artikel (mis. "Kaos dikirim"), otomatis tampil di Pantau semua order artikel itu. "Selesaikan" hanya menambah keterangan PO selesai, tidak menutup katalog.</div>
+                <div class="page-title">Kabar Pre Order</div>
+                <div class="page-desc">Tulis kabar sekali, misalnya "Kaos dikirim". Semua pembeli artikel itu langsung melihatnya di Pantau Pesanan.</div>
             </div>
             <div id="poList"></div>
         </div>
@@ -184,7 +177,7 @@
             <div class="header-row">
                 <div>
                     <div class="page-title">Produk</div>
-                    <div class="page-desc">Kelola katalog produk FvcktheRules</div>
+                    <div class="page-desc">Semua kaos di toko.</div>
                 </div>
                 <div class="header-actions">
                     <button class="add-btn secondary" onclick="unduhSheetMeta()">
@@ -203,7 +196,7 @@
             <div class="header-row">
                 <div>
                     <div class="page-title">Aksesoris</div>
-                    <div class="page-desc">Pre Order, Ready &amp; Sold Out jadi satu di sini, sama seperti Produk tapi tanpa ukuran &amp; warna. Tampil di meja AKSESORIS di game.</div>
+                    <div class="page-desc">Barang tanpa ukuran dan warna. Tampil di toko dan di meja aksesoris di game.</div>
                 </div>
                 <button class="add-btn" onclick="openModalAksesoris()">
                     <i class="fas fa-plus"></i> Tambah
@@ -217,7 +210,7 @@
             <div class="header-row">
                 <div>
                     <div class="page-title">Stok</div>
-                    <div class="page-desc">Sisa stok per warna &amp; ukuran. Berkurang otomatis tiap ada order, dan dikembalikan kalau order ditolak.</div>
+                    <div class="page-desc">Berkurang otomatis tiap ada order, dan kembali kalau order ditolak.</div>
                 </div>
             </div>
             <div id="stokSummary" class="stok-summary"></div>
@@ -233,16 +226,16 @@
         <div class="tab-content" id="tab-tata">
             <div class="header-row">
                 <div>
-                    <div class="page-title">Tata Letak</div>
-                    <div class="page-desc">Susun urutan kartu produk &amp; aksesoris di web utama, per halaman. Item baru otomatis muncul paling atas sampai kamu menyusunnya.</div>
+                    <div class="page-title">Urutan Produk</div>
+                    <div class="page-desc">Urutan tampil di toko, per halaman. Barang baru muncul paling atas sampai kamu susun.</div>
                 </div>
             </div>
             <div class="tl-chips" id="tlChips"></div>
             <div id="tlInfo" class="tl-info"></div>
             <div id="tlList"></div>
             <div class="tl-actions">
-                <button class="btn-save" id="btnSimpanTL" onclick="simpanTL()">SIMPAN URUTAN</button>
-                <button class="btn-cancel" onclick="resetTL()">RESET KE URUTAN BAWAAN</button>
+                <button class="btn-save" id="btnSimpanTL" onclick="simpanTL()">Simpan urutan</button>
+                <button class="btn-cancel" onclick="resetTL()">Kembalikan urutan bawaan</button>
             </div>
         </div>
 
@@ -251,7 +244,7 @@
             <div class="header-row">
                 <div>
                     <div class="page-title">Galeri</div>
-                    <div class="page-desc">Upload foto untuk halaman galeri</div>
+                    <div class="page-desc">Foto di halaman Galeri toko.</div>
                 </div>
             </div>
             <div class="upload-area" onclick="document.getElementById('inputGaleri').click()">
@@ -267,7 +260,7 @@
             <div class="header-row">
                 <div>
                     <div class="page-title">Banner Homepage</div>
-                    <div class="page-desc">Kelola banner slider yang bisa digeser</div>
+                    <div class="page-desc">Gambar geser di halaman depan toko.</div>
                 </div>
                 <div class="header-actions">
                     <button class="add-btn secondary" onclick="openModalBannerText()">
@@ -286,7 +279,7 @@
             <div class="header-row">
                 <div>
                     <div class="page-title">Voucher</div>
-                    <div class="page-desc">Kelola kode promo & diskon</div>
+                    <div class="page-desc">Kode promo dan diskon untuk pembeli.</div>
                 </div>
                 <button class="add-btn" onclick="openModalVoucher()">
                     <i class="fas fa-plus"></i> Tambah
@@ -299,16 +292,16 @@
         <div class="tab-content" id="tab-pelanggan">
             <div class="header-row">
                 <div>
-                    <div class="page-title">Member</div>
-                    <div class="page-desc">Data member terdaftar & data pembeli</div>
+                    <div class="page-title">Pelanggan</div>
+                    <div class="page-desc">Akun yang terdaftar dan orang yang pernah beli.</div>
                 </div>
             </div>
 
             <div class="filter-bar" style="margin-bottom:18px; align-items:center;">
                 <button class="filter-btn active" id="subtab-member-btn" onclick="switchPelangganSubTab('member')">Member</button>
                 <button class="filter-btn" id="subtab-pembeli-btn" onclick="switchPelangganSubTab('pembeli')">Pembeli</button>
-                <button class="btn-icon del" id="pelangganDeleteBtn" onclick="togglePelangganDeleteMode()" title="Mode Hapus" style="flex:none; width:38px; height:38px; padding:0; margin-left:auto;">
-                    <i class="fas fa-trash"></i>
+                <button class="btn-icon del" id="pelangganDeleteBtn" onclick="togglePelangganDeleteMode()" title="Pilih data yang mau dihapus" style="flex:none; padding:0 14px; height:38px; margin-left:auto;">
+                    <i class="fas fa-trash"></i> <span>Hapus data</span>
                 </button>
             </div>
 
@@ -370,65 +363,65 @@
 <!-- MODAL PRODUK -->
 <div class="modal-bg" id="modalProduk">
     <div class="modal-box">
-        <div class="modal-title" id="modalProdukTitle">TAMBAH PRODUK</div>
+        <div class="modal-title" id="modalProdukTitle">Tambah produk</div>
         <div class="form-section-title" style="margin-top:0">Informasi dasar</div>
         <div class="form-group">
-            <label>NAMA PRODUK</label>
+            <label>Nama produk</label>
             <input type="text" id="pNama" placeholder="Soccer Madness...">
         </div>
         <div class="form-group" id="pKodeWrap">
-            <label>KODE AWAL ID ORDER</label>
+            <label>Kode awal ID order</label>
             <input type="text" id="pKode" maxlength="8" placeholder="mis. FVCK" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
             <small style="font-size:12px; display:block; margin-top:6px;">Order baru jadi <b id="pKodeContoh">FVCK</b>-XXXXXX. Wajib untuk artikel Pre Order. Mengubahnya hanya berlaku untuk order baru; ID order lama tidak berubah.</small>
         </div>
         <div class="form-group">
-            <label>HARGA (tanpa titik)</label>
+            <label>Harga (tanpa titik)</label>
             <input type="number" id="pHarga" inputmode="numeric" placeholder="150000">
         </div>
         <div class="form-row">
             <div class="form-group">
-                <label>STATUS BADGE</label>
+                <label>Status di toko</label>
                 <select id="pBadge" onchange="toggleKodeProduk()">
-                    <option value="pre">PRE ORDER</option>
-                    <option value="ready">READY</option>
-                    <option value="sold">SOLD OUT</option>
+                    <option value="pre">Pre Order</option>
+                    <option value="ready">Ready</option>
+                    <option value="sold">Sold out</option>
                 </select>
             </div>
             <div class="form-group">
-                <label>LABEL STATUS (teks di badge)</label>
+                <label>Tulisan di badge</label>
                 <input type="text" id="pStatus" placeholder="PRE ORDER / READY / SOLD OUT">
             </div>
         </div>
         <div class="form-section-title">Varian &amp; detail</div>
         <div class="form-group">
-            <label>WARNA (pisah dengan /)</label>
+            <label>Warna (pisah dengan /)</label>
             <input type="text" id="pWarna" placeholder="Hitam / Putih / Navy">
         </div>
         <div class="form-group">
-            <label>STOK UKURAN TERSEDIA (pisah dengan /)</label>
+            <label>Stok ukuran tersedia (pisah dengan /)</label>
             <input type="text" id="pStok" placeholder="S / M / L / XL">
         </div>
         <div class="form-group">
-            <label>TAMBAHAN OPSIONAL</label>
+            <label>Tambahan opsional</label>
             <div id="tambahanList"></div>
             <button type="button" class="tb-add" onclick="tambahBarisTambahan()"><i class="fas fa-plus"></i> Tambah pilihan</button>
             <small style="font-size:12px; display:block; margin-top:8px;">Contoh: Lengan panjang (+15.000), Bundling syal (+35.000). Pembeli boleh pilih lebih dari satu, harganya ditambahkan ke total. Centang <b>Rekap terpisah</b> kalau tambahan itu mengubah jenis kaos (mis. lengan panjang), supaya direkap sendiri, tidak dicampur kaos biasa. Syal/bundling jangan dicentang.</small>
         </div>
         <div class="form-group">
-            <label>SPESIFIKASI PRODUK</label>
+            <label>Spesifikasi produk</label>
             <textarea id="pSpecs" rows="3" placeholder="Bahan: Polyester 100%&#10;Berat: 200gsm..."></textarea>
         </div>
         <div class="form-section-title">Pengaturan</div>
         <div class="form-row">
             <div class="form-group">
-                <label>TAMPILKAN DI BERANDA?</label>
+                <label>Tampilkan di beranda?</label>
                 <select id="pShowcase">
                     <option value="yes">Ya</option>
                     <option value="no">Tidak</option>
                 </select>
             </div>
             <div class="form-group">
-                <label>BISA DP?</label>
+                <label>Bisa DP?</label>
                 <select id="pDP" onchange="toggleKodeProduk()">
                     <option value="yes">Bisa DP</option>
                     <option value="no">Tidak Bisa DP</option>
@@ -436,7 +429,7 @@
             </div>
         </div>
         <div class="form-group" id="pDPMinWrap">
-            <label>MINIMAL DP PRODUK INI</label>
+            <label>Minimal DP produk ini</label>
             <select id="pDPMode" onchange="dpMinUI('p')">
                 <option value="">Ikuti pengaturan umum</option>
                 <option value="percent">Persen (%)</option>
@@ -447,7 +440,7 @@
         </div>
         <div class="form-section-title">Foto</div>
         <div class="form-group">
-            <label>FOTO THUMBNAIL</label>
+            <label>Foto thumbnail</label>
             <div class="img-slot" onclick="document.getElementById('inputThumb').click()" style="width:120px; height:120px;">
                 <i class="fas fa-plus"></i>
                 <img id="prevThumb" src="" style="display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover;">
@@ -456,7 +449,7 @@
         </div>
 
         <div class="form-group">
-            <label>GAMBAR DESAIN UNTUK GAME 3D <small style="font-weight:400;opacity:.7">(opsional)</small></label>
+            <label>Gambar desain untuk game 3D <small style="font-weight:400;opacity:.7">(opsional)</small></label>
             <div class="img-slot" onclick="document.getElementById('inputDesain').click()" style="width:120px; height:120px; background:repeating-conic-gradient(#e6e6e6 0% 25%, #fff 0% 50%) 50% / 16px 16px;">
                 <i class="fas fa-plus"></i>
                 <img id="prevDesain" src="" style="display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:contain;">
@@ -467,7 +460,7 @@
         </div>
 
         <div class="form-group">
-            <label>FOTO DETAIL (maks 5)</label>
+            <label>Foto detail (maks 5)</label>
             <div class="img-upload-grid">
                 <div class="img-slot" onclick="document.getElementById('inputDet0').click()">
                     <i class="fas fa-plus"></i>
@@ -497,8 +490,8 @@
             </div>
         </div>
         <div class="modal-actions">
-            <button class="btn-cancel" onclick="closeModalProduk()">BATAL</button>
-            <button class="btn-save" id="btnSaveProduk" onclick="saveProdukData()">SIMPAN</button>
+            <button class="btn-cancel" onclick="closeModalProduk()">Batal</button>
+            <button class="btn-save" id="btnSaveProduk" onclick="saveProdukData()">Simpan</button>
         </div>
     </div>
 </div>
@@ -506,55 +499,55 @@
 <!-- MODAL AKSESORIS -->
 <div class="modal-bg" id="modalAksesoris">
     <div class="modal-box">
-        <div class="modal-title" id="modalAksesorisTitle">TAMBAH AKSESORIS</div>
+        <div class="modal-title" id="modalAksesorisTitle">Tambah aksesoris</div>
         <div class="form-section-title" style="margin-top:0">Informasi dasar</div>
         <div class="form-group">
-            <label>NAMA AKSESORIS</label>
+            <label>Nama aksesoris</label>
             <input type="text" id="akNama" placeholder="Topi, Syal, Gantungan Kunci...">
         </div>
         <div class="form-group" id="akKodeWrap">
-            <label>KODE AWAL ID ORDER</label>
+            <label>Kode awal ID order</label>
             <input type="text" id="akKode" maxlength="8" placeholder="mis. FVCK" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
             <small style="font-size:12px; display:block; margin-top:6px;">Order baru jadi <b id="akKodeContoh">FVCK</b>-XXXXXX. Wajib untuk aksesoris Pre Order. Mengubahnya hanya berlaku untuk order baru; ID order lama tidak berubah.</small>
         </div>
         <div class="form-group">
-            <label>HARGA (tanpa titik)</label>
+            <label>Harga (tanpa titik)</label>
             <input type="number" id="akHarga" inputmode="numeric" placeholder="50000">
         </div>
         <div class="form-row">
             <div class="form-group">
-                <label>STATUS BADGE</label>
+                <label>Status di toko</label>
                 <select id="akBadge" onchange="toggleAksesorisForm()">
-                    <option value="pre">PRE ORDER</option>
-                    <option value="ready">READY</option>
-                    <option value="sold">SOLD OUT</option>
+                    <option value="pre">Pre Order</option>
+                    <option value="ready">Ready</option>
+                    <option value="sold">Sold out</option>
                 </select>
             </div>
             <div class="form-group">
-                <label>LABEL STATUS (teks di badge)</label>
+                <label>Tulisan di badge</label>
                 <input type="text" id="akStatus" placeholder="PRE ORDER / READY / SOLD OUT">
             </div>
         </div>
         <div class="form-group" id="akStokWrap" style="display:none">
-            <label>STOK READY (jumlah)</label>
+            <label>Stok ready (jumlah)</label>
             <input type="number" id="akStok" inputmode="numeric" min="0" step="1" placeholder="mis. 25">
             <small style="font-size:12px; display:block; margin-top:6px;">Berkurang otomatis tiap ada order, dan kembali kalau order ditolak. Kosongkan = stok tidak dibatasi. 0 = habis. Bisa diubah kapan saja di menu Stok.</small>
         </div>
         <div class="form-group">
-            <label>SPESIFIKASI</label>
+            <label>Spesifikasi</label>
             <textarea id="akSpecs" rows="3" placeholder="Bahan: ...&#10;Ukuran: ..."></textarea>
         </div>
         <div class="form-section-title">Pengaturan</div>
         <div class="form-row">
             <div class="form-group">
-                <label>TAMPILKAN DI BERANDA?</label>
+                <label>Tampilkan di beranda?</label>
                 <select id="akShowcase">
                     <option value="yes">Ya</option>
                     <option value="no">Tidak</option>
                 </select>
             </div>
             <div class="form-group">
-                <label>BISA DP?</label>
+                <label>Bisa DP?</label>
                 <select id="akDP" onchange="toggleAksesorisForm()">
                     <option value="yes">Bisa DP</option>
                     <option value="no">Tidak Bisa DP</option>
@@ -562,7 +555,7 @@
             </div>
         </div>
         <div class="form-group" id="akDPMinWrap">
-            <label>MINIMAL DP PRODUK INI</label>
+            <label>Minimal DP produk ini</label>
             <select id="akDPMode" onchange="dpMinUI('ak')">
                 <option value="">Ikuti pengaturan umum</option>
                 <option value="percent">Persen (%)</option>
@@ -574,13 +567,13 @@
         <div class="form-group">
             <label style="display:flex;align-items:center;gap:10px;cursor:pointer;text-transform:none;letter-spacing:0">
                 <input type="checkbox" id="akBesar" style="width:22px;height:22px;flex:none;margin:0;accent-color:#141414">
-                <span><b>BESAR (tempel di tembok meja, di game)</b></span>
+                <span><b>Besar (tempel di tembok meja, di game)</b></span>
             </label>
             <small style="display:block;margin-top:6px;opacity:.7;line-height:1.5">Dicentang: di game foto dipasang besar menempel di tembok di atas meja AKSESORIS, seperti syal/scarf, <b>tanpa bingkai</b> (pakai PNG transparan supaya bentuknya pas). Tidak dicentang: tampil kecil berbingkai di atas meja seperti biasa. Tidak berpengaruh di web utama.</small>
         </div>
         <div class="form-section-title">Foto</div>
         <div class="form-group">
-            <label>FOTO THUMBNAIL</label>
+            <label>Foto thumbnail</label>
             <div class="img-slot" onclick="document.getElementById('inputAkThumb').click()" style="width:120px; height:120px;">
                 <i class="fas fa-plus"></i>
                 <img id="prevAkThumb" src="" style="display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover;">
@@ -589,7 +582,7 @@
             <small style="display:block;margin-top:6px;opacity:.7;line-height:1.5">Foto ini juga dipajang di meja AKSESORIS di game. Untuk mode BESAR gunakan PNG transparan (tanpa latar).</small>
         </div>
         <div class="form-group">
-            <label>GAMBAR DESAIN UNTUK GAME 3D <small style="font-weight:400;opacity:.7">(opsional)</small></label>
+            <label>Gambar desain untuk game 3D <small style="font-weight:400;opacity:.7">(opsional)</small></label>
             <div class="img-slot" onclick="document.getElementById('inputAkDesain').click()" style="width:120px; height:120px; background:repeating-conic-gradient(#e6e6e6 0% 25%, #fff 0% 50%) 50% / 16px 16px;">
                 <i class="fas fa-plus"></i>
                 <img id="prevAkDesain" src="" style="display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:contain;">
@@ -599,7 +592,7 @@
             <button type="button" onclick="hapusDesainAks()" style="margin-top:6px;background:none;border:0;text-decoration:underline;cursor:pointer;color:inherit;font-size:12px">Hapus desain</button>
         </div>
         <div class="form-group">
-            <label>FOTO DETAIL (maks 5)</label>
+            <label>Foto detail (maks 5)</label>
             <div class="img-upload-grid">
                 <div class="img-slot" onclick="document.getElementById('inputAkDet0').click()">
                     <i class="fas fa-plus"></i>
@@ -629,8 +622,8 @@
             </div>
         </div>
         <div class="modal-actions">
-            <button class="btn-cancel" onclick="closeModalAksesoris()">BATAL</button>
-            <button class="btn-save" id="btnSaveAksesoris" onclick="saveAksesorisData()">SIMPAN</button>
+            <button class="btn-cancel" onclick="closeModalAksesoris()">Batal</button>
+            <button class="btn-save" id="btnSaveAksesoris" onclick="saveAksesorisData()">Simpan</button>
         </div>
     </div>
 </div>
@@ -648,17 +641,17 @@
 <!-- MODAL BANNER -->
 <div class="modal-bg" id="modalBanner">
     <div class="modal-box">
-        <div class="modal-title" id="modalBannerTitle">TAMBAH BANNER</div>
+        <div class="modal-title" id="modalBannerTitle">Tambah banner</div>
         <div class="form-group">
-            <label>JUDUL UTAMA</label>
+            <label>Judul utama</label>
             <input type="text" id="bTitle" placeholder="Contoh: The Street Union #3">
         </div>
         <div class="form-group">
-            <label>DESKRIPSI KECIL</label>
+            <label>Deskripsi kecil</label>
             <textarea id="bSub" rows="2" placeholder="Contoh: Welcoming Coca Cobra..."></textarea>
         </div>
         <div class="form-group">
-            <label>LINK HALAMAN (Opsional)</label>
+            <label>Link halaman (opsional)</label>
             <select id="bLink">
                 <option value="">Tanpa Link</option>
                 <option value="katalog">Ke Katalog</option>
@@ -666,7 +659,7 @@
             </select>
         </div>
         <div class="form-group">
-            <label>FOTO BANNER (Disarankan mode landscape/mendatar)</label>
+            <label>Foto banner (disarankan mode landscape/mendatar)</label>
             <div class="img-slot" onclick="document.getElementById('inputBanner').click()" style="width:100%; height:150px;">
                 <i class="fas fa-image"></i>
                 <img id="prevBanner" src="" style="display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover;">
@@ -674,8 +667,8 @@
             </div>
         </div>
         <div class="modal-actions">
-            <button class="btn-cancel" onclick="closeModalBanner()">BATAL</button>
-            <button class="btn-save" id="btnSaveBanner" onclick="saveBannerData()">SIMPAN</button>
+            <button class="btn-cancel" onclick="closeModalBanner()">Batal</button>
+            <button class="btn-save" id="btnSaveBanner" onclick="saveBannerData()">Simpan</button>
         </div>
     </div>
 </div>
@@ -683,19 +676,19 @@
 <!-- MODAL TEKS BANNER -->
 <div class="modal-bg" id="modalBannerText">
     <div class="modal-box">
-        <div class="modal-title">EDIT TEKS GARIS BANNER</div>
+        <div class="modal-title">Edit teks garis banner</div>
         <p style="font-size:13px; color:var(--muted); margin-bottom:20px; line-height:1.6;">Kosongkan kolom di bawah jika Anda ingin menghilangkan garis hitamnya.</p>
         <div class="form-group">
-            <label>TEKS GARIS ATAS</label>
+            <label>Teks garis atas</label>
             <input type="text" id="bTextTop" placeholder="Contoh: NEW ARRIVALS">
         </div>
         <div class="form-group">
-            <label>TEKS GARIS BAWAH</label>
+            <label>Teks garis bawah</label>
             <input type="text" id="bTextBottom" placeholder="Contoh: GRAB IT FAST!">
         </div>
         <div class="modal-actions">
-            <button class="btn-cancel" onclick="closeModalBannerText()">BATAL</button>
-            <button class="btn-save" id="btnSaveBannerText" onclick="saveBannerTextData()">SIMPAN</button>
+            <button class="btn-cancel" onclick="closeModalBannerText()">Batal</button>
+            <button class="btn-save" id="btnSaveBannerText" onclick="saveBannerTextData()">Simpan</button>
         </div>
     </div>
 </div>
@@ -703,23 +696,23 @@
 <!-- MODAL PENGATURAN PEMBAYARAN -->
 <div class="modal-bg" id="modalPayment">
     <div class="modal-box">
-        <div class="modal-title">MINIMAL DP</div>
+        <div class="modal-title">Minimal DP</div>
         <p style="font-size:13px; color:var(--muted); margin-bottom:20px; line-height:1.6;">Batas DP terkecil yang boleh dibayar pembeli saat memilih DP. Berlaku untuk semua order baru (order yang sudah dibuat tidak berubah).</p>
         <div class="form-group">
-            <label>JENIS</label>
+            <label>Jenis</label>
             <select id="payDpMode" onchange="gantiModePay()">
                 <option value="percent">Persen (%) dari total belanja</option>
                 <option value="nominal">Nominal (Rp)</option>
             </select>
         </div>
         <div class="form-group">
-            <label id="payDpLabel">PERSEN</label>
+            <label id="payDpLabel">Persen</label>
             <input type="text" id="payDpValue" inputmode="decimal" placeholder="mis. 35" oninput="updatePayPreview(true)">
         </div>
         <div id="payPreview" style="font-size:12.5px; line-height:1.9; background:var(--bg, #f6f5f2); border-radius:12px; padding:12px 14px; margin-bottom:6px;"></div>
         <div class="modal-actions">
-            <button class="btn-cancel" onclick="closeModalPayment()">BATAL</button>
-            <button class="btn-save" id="btnSavePayment" onclick="savePaymentData()">SIMPAN</button>
+            <button class="btn-cancel" onclick="closeModalPayment()">Batal</button>
+            <button class="btn-save" id="btnSavePayment" onclick="savePaymentData()">Simpan</button>
         </div>
     </div>
 </div>
@@ -727,13 +720,13 @@
 <!-- MODAL VOUCHER -->
 <div class="modal-bg" id="modalVoucher">
     <div class="modal-box">
-        <div class="modal-title">TAMBAH VOUCHER</div>
+        <div class="modal-title">Tambah voucher</div>
         <div class="form-group">
-            <label>KODE VOUCHER</label>
+            <label>Kode voucher</label>
             <input type="text" id="vKode" placeholder="FVCKONGKIR" style="text-transform:uppercase;">
         </div>
         <div class="form-group">
-            <label>TIPE VOUCHER</label>
+            <label>Tipe voucher</label>
             <select id="vTipe" onchange="toggleNilaiVoucher()">
                 <option value="free_ongkir">Gratis Ongkir</option>
                 <option value="nominal">Diskon Nominal (Rp)</option>
@@ -741,24 +734,24 @@
             </select>
         </div>
         <div class="form-group" id="wrapNilaiVoucher" style="display:none;">
-            <label>NILAI DISKON</label>
+            <label>Nilai diskon</label>
             <input type="number" id="vNilai" placeholder="Contoh: 15000 atau 10">
         </div>
         <div class="form-group">
-            <label>KUOTA PEMAKAIAN</label>
+            <label>Kuota pemakaian</label>
             <input type="number" id="vKuota" placeholder="Contoh: 50">
         </div>
         <div class="form-group">
-            <label>MINIMAL BELI (PCS KAOS)</label>
+            <label>Minimal beli (pcs kaos)</label>
             <input type="number" id="vMinQty" min="1" placeholder="Kosongkan kalau tanpa minimum">
         </div>
         <div class="modal-actions">
-            <button class="btn-cancel" onclick="closeModalVoucher()">BATAL</button>
-            <button class="btn-save" id="btnSaveVoucher" onclick="saveVoucherData()">SIMPAN</button>
+            <button class="btn-cancel" onclick="closeModalVoucher()">Batal</button>
+            <button class="btn-save" id="btnSaveVoucher" onclick="saveVoucherData()">Simpan</button>
         </div>
     </div>
 </div>
 
-<script type="module" src="web-admin.js?v=20261228"></script>
+<script type="module" src="web-admin.js?v=20261230"></script>
 </body>
 </html>

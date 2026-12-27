@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-<link rel="stylesheet" href="shell.css?v=1">
+<link rel="stylesheet" href="shell.css?v=2">
 </head>
 <body>
 <div id="toast" class="toast"></div>
@@ -34,28 +34,34 @@
 
 <!-- SHELL -->
 <div id="shell" hidden>
-  <header class="topbar">
-    <button class="burger" id="burger" aria-label="Buka menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
-    <div class="crumb"><span id="crumbCat">Web Utama</span><i class="fas fa-chevron-right"></i><b id="crumbTab">Order</b></div>
-    <div class="warn" id="warn" hidden title=""><i class="fas fa-triangle-exclamation"></i></div>
-  </header>
-
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer" aria-label="Menu">
     <div class="drawer-head">
-      <div><div class="logo">FVCKTHERULES</div><div class="logo-sub">ADMIN PANEL</div></div>
-      <button class="x" id="drawerClose" aria-label="Tutup menu"><i class="fas fa-xmark"></i></button>
+      <div class="logo">fvcktherules <small>admin</small></div>
+      <button class="x" id="drawerClose" aria-label="Tutup menu"><i class="fas fa-times"></i></button>
     </div>
+    <div class="cari"><i class="fas fa-search"></i><input type="search" id="cariMenu" placeholder="Cari menu, mis. resi" autocomplete="off" aria-label="Cari menu"></div>
     <nav id="nav"></nav>
+    <p class="nav-kosong" id="navKosong" hidden>Menu tidak ditemukan.</p>
     <div class="drawer-foot">
       <div class="who" id="who"></div>
       <button class="logout" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Keluar</button>
     </div>
   </aside>
 
-  <main id="frames"></main>
+  <div class="isi">
+    <header class="topbar">
+      <h1 id="judul">Beranda</h1>
+      <button class="warn" id="warn" hidden title=""><i class="fas fa-exclamation-triangle"></i> Belum tersambung</button>
+      <a class="toko" href="https://fucktherules.my.id" target="_blank" rel="noopener">Lihat toko <i class="fas fa-external-link-alt"></i></a>
+    </header>
+    <main id="frames"></main>
+    <nav class="cepatbar" id="cepat" aria-label="Tombol cepat">
+      <button class="cepat" id="menuBtn" aria-expanded="false" aria-controls="drawer"><i class="fas fa-bars"></i><span>Menu</span></button>
+    </nav>
+  </div>
 </div>
 
-<script type="module" src="shell.js?v=4"></script>
+<script type="module" src="shell.js?v=5"></script>
 </body>
 </html>

@@ -72,3 +72,12 @@ html.embedded input::placeholder, html.embedded textarea::placeholder { color:#6
 html.embedded .hero .mut, html.embedded .hero-sub .mut { color:#3b3a37; }
 html.embedded .hero .g { color:#0d5a34; }
 html.embedded .hero .r { color:#a3231e; }
+
+/* ===== Rapi: judul ada di bilah atas shell, jadi baris ini cukup bulan + tarik order ===== */
+html.embedded .bar { display:flex; align-items:center; gap:10px; padding-top:10px; padding-bottom:10px; }
+html.embedded .bar .top { order:2; flex:none; margin:0; }
+html.embedded .bar .top .tr:first-child { display:none; }
+html.embedded .bar .mon { flex:1; margin:0; max-width:360px; }
+html.embedded .bar .tarik { width:auto; padding:0 14px; display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:700; }
+@media (max-width:420px) { html.embedded .bar .tarik span { display:none; } html.embedded .bar .tarik { width:44px; padding:0; justify-content:center; } }
+html.embedded #toast { top:auto; bottom:18px; }

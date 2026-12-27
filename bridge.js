@@ -16,6 +16,7 @@
   var A = {
     web: {
       go: function (t) { window.switchTab(t); },
+      arg: function (t, a) { if (t === 'order' && window.saringOrder) { window.saringOrder(a); return true; } return t !== 'order'; },
       ok: function (t) { var e = document.getElementById('tab-' + t); return !!e && e.classList.contains('active'); }
     },
     jurnal: {
@@ -41,14 +42,17 @@
   }[app];
   if (!A) return;
 
-  var want = null, timer = null;
-  function apply(t) {
-    want = t;
+  var want = null, arg = '', timer = null;
+  function apply(t, a) {
+    want = t; arg = a || '';
     clearInterval(timer);
     var n = 0;
     timer = setInterval(function () {
       n++;
-      try { if (A.ok(want)) { clearInterval(timer); return; } A.go(want); } catch (e) { /* belum siap, coba lagi */ }
+      try {
+        if (A.ok(want)) { if (!arg || !A.arg || A.arg(want, arg)) { clearInterval(timer); return; } }
+        else A.go(want);
+      } catch (e) { /* belum siap, coba lagi */ }
       if (n > 100) clearInterval(timer);     // menyerah setelah ± 15 detik
     }, 150);
   }
@@ -56,7 +60,7 @@
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin) return;
     var d = e.data;
-    if (d && d.fvck === 'tab' && typeof d.tab === 'string') apply(d.tab);
+    if (d && d.fvck === 'tab' && typeof d.tab === 'string') apply(d.tab, d.arg);
   });
 
   var h = location.hash.replace(/^#/, '');

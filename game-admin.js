@@ -84,7 +84,7 @@ function section(key) {
 function draw() {
   const keepUrl = ($("#mUrl") || {}).value || "";
   app.innerHTML = (fatal ? `<div class="k-box"><p class="k-err">Tidak bisa menghubungi Worker dinding: ${esc(fatal)}</p><p class="k-muted">Pastikan Worker sudah dideploy dan alamatnya benar di game-config.js (${esc(WALL_API)}), serta email admin terdaftar di ADMIN_EMAILS.</p></div>` : "") +
-    `<div class="k-box"><div class="k-bar"><b>Ringkasan:</b> Game ${zc.game.visible} tampil · ${zc.game.pending} menunggu &nbsp;|&nbsp; Kota ${zc.kota.visible} tampil · ${zc.kota.pending} menunggu</div><p class="k-muted">Pengaturan di bawah berlaku untuk game dan kota.</p>
+    `<div class="k-box g-atur"><div class="k-bar"><b>Ringkasan:</b> Game ${zc.game.visible} tampil · ${zc.game.pending} menunggu &nbsp;|&nbsp; Kota ${zc.kota.visible} tampil · ${zc.kota.pending} menunggu</div><p class="k-muted">Pengaturan ini berlaku untuk game dan kota.</p>
      <label class="g-sw"><input type="checkbox" data-set="approval" ${settings.approval ? "checked" : ""}> Wajib persetujuan admin sebelum tampil</label>
      <label class="g-sw"><input type="checkbox" data-set="locked" ${settings.locked ? "checked" : ""}> Kunci dinding &amp; stiker (tidak bisa menambah)</label>
      <label class="g-sw"><input type="checkbox" data-set="autoPrune" ${settings.autoPrune !== false ? "checked" : ""}> Hapus otomatis yang tertimpa 100%</label>
@@ -141,13 +141,14 @@ app.addEventListener("click", e => {
 });
 app.addEventListener("input", e => { if (e.target.dataset && e.target.dataset.m === "vol") { const o = $("#mVol"); if (o) o.textContent = e.target.value; } });
 app.addEventListener("change", e => { if (e.target.dataset && e.target.dataset.m === "vol") saveMusic({ volume: Number(e.target.value) }).then(() => toast("Volume disimpan")).catch(er => toast(er.message)); });
-window.gameTab = t => { window.__gameTab = t; const el = document.getElementById("sec-" + t); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
-window.__gameTab = "dinding";
+/* Tiap menu menampilkan bagiannya saja (disaring lewat game-admin.css), jadi tidak perlu menggulung jauh. */
+window.gameTab = t => { window.__gameTab = t; document.documentElement.dataset.g = t; scrollTo(0, 0); };
+window.gameTab("dinding");
 draw(); reloadAll().then(loadBans); musikWatch();
 
 /* ---------- MULTIPLAYER: matikan / nyalakan grafiti live ---------- */
 const MP = "https://multiplayer.bolasepak.workers.dev/live";
-const mpBox = document.createElement("div"); mpBox.className = "k-box";
+const mpBox = document.createElement("div"); mpBox.className = "k-box g-live";
 mpBox.innerHTML = `<div class="k-bar"><b>Grafiti live:</b> <span data-s>…</span><button class="k-btn" data-on="1">Nyalakan</button><button class="k-btn" data-on="0">Matikan</button></div>`;
 app.before(mpBox);
 const mpShow = on => { mpBox.querySelector("[data-s]").textContent = on ? "menyala" : "mati"; };
