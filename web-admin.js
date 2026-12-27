@@ -132,7 +132,7 @@ function gambarOrder() {
     if (sedangMengisi()) { updateOrderStats(); return jadwalGambar(3000); }
     isiFilterProduk();
     renderOrders();
-    if (!sedangMengisi('#poList input, #poList textarea')) renderPoAdmin();
+    renderPoAdmin();
     if (customersLoaded) renderCustomers();
 }
 async function loadOrders() {
@@ -1916,8 +1916,7 @@ function ordersUntukPO(p) {
 window.renderPoAdmin = (force) => {
     const box = document.getElementById('poList');
     if (!box) return;
-    const ae = document.activeElement;
-    if (!force && ae && box.contains(ae) && ae.tagName === 'INPUT') return;   // jangan timpa yang sedang diketik
+    if (!force && sedangMengisi('#poList input')) return;   // jangan timpa yang sedang diketik
     const prods = allProduk.concat(allAks.map(a => ({ ...a, _aks: true })))
         .filter(p => p.badge === 'pre' || p.poClosed)
         .sort((a, b) => Number(!!a.poClosed) - Number(!!b.poClosed));
