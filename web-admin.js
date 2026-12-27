@@ -187,6 +187,19 @@ function updateOrderStats() {
     if (b) { b.textContent = pending; b.classList.toggle('show', pending > 0); }
 }
 
+// Order yang sedang tampil: filter status + produk + pencarian. Dipakai daftar DAN tombol hapus, supaya yang dihapus = yang terlihat.
+function orderTersaring() {
+    let r = currentFilter === 'semua' ? allOrders : allOrders.filter(o => (o.status || 'pending') === currentFilter);
+    if (currentProdukFilter !== 'semua') {
+        r = r.filter(o => Array.isArray(o.produk) ? o.produk.some(p => p.nama === currentProdukFilter) : o.produk === currentProdukFilter);
+    }
+    if (orderQuery) {
+        r = r.filter(o => [o.nama, idOrder(o), o.wa, o.email, namaProdukText(o)]
+            .some(v => String(v || '').toLowerCase().includes(orderQuery)));
+    }
+    return r;
+}
+
 window.renderOrders = (force) => {
     if (rk) rk.refresh();   // tab Rekap/Pengiriman ikut diperbarui bila sedang terbuka
     updateOrderStats();
@@ -195,14 +208,7 @@ window.renderOrders = (force) => {
     const ae = document.activeElement;
     if (!force && ae && list.contains(ae) && ae.tagName === 'INPUT') return;   // jangan timpa yang sedang diketik
 
-    let filtered = currentFilter === 'semua' ? allOrders : allOrders.filter(o => (o.status || 'pending') === currentFilter);
-    if (currentProdukFilter !== 'semua') {
-        filtered = filtered.filter(o => Array.isArray(o.produk) ? o.produk.some(p => p.nama === currentProdukFilter) : o.produk === currentProdukFilter);
-    }
-    if (orderQuery) {
-        filtered = filtered.filter(o => [o.nama, idOrder(o), o.wa, o.email, namaProdukText(o)]
-            .some(v => String(v || '').toLowerCase().includes(orderQuery)));
-    }
+    const filtered = orderTersaring();
     if (!filtered.length) {
         const msg = (orderQuery || currentFilter !== 'semua' || currentProdukFilter !== 'semua') ? 'Tidak ada order yang cocok dengan filter' : 'Belum ada order';
         list.innerHTML = `<div class="empty"><i class="fas fa-box-open"></i><p>${msg}</p></div>`;
@@ -580,13 +586,13 @@ window.bersihkanLacakYatim = async () => {
 };
 
 window.hapusProdukOrder = async () => {
-    const yakin = confirm("Hapus semua order sesuai filter?");
-    if (!yakin) return;
+    const data = orderTersaring();
+    if (data.length === 0) return alert("Tidak ada order untuk dihapus");
+    const dibayar = data.filter(o => o.status === 'lunas' || o.status === 'dp').length;
+    const jawab = prompt(`${data.length} order yang tampil akan DIHAPUS PERMANEN${dibayar ? `, ${dibayar} di antaranya sudah dibayar (lunas/DP)` : ''}:\n${data.slice(0, 8).map(idOrder).join(', ')}${data.length > 8 ? ', ...' : ''}\n\nKetik angka ${data.length} untuk melanjutkan.`);
+    if (jawab === null) return;
+    if (jawab.trim() !== String(data.length)) return showToast('BATAL: ANGKA TIDAK COCOK', true);
     try {
-        const data = allOrders.filter(o =>
-            (currentProdukFilter === 'semua' || (Array.isArray(o.produk) ? o.produk.some(p => p.nama === currentProdukFilter) : o.produk === currentProdukFilter))
-        );
-        if (data.length === 0) return alert("Tidak ada order untuk dihapus");
         for (const order of data) {
             await deleteDoc(doc(adminDb, "orders", order.id));
             if (order.kodePelunasan) await hapusJejakOrder(order.kodePelunasan);

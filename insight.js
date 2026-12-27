@@ -4,7 +4,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, collection, getDocs, getDoc, doc, setDoc, deleteDoc, query, where, orderBy, limit, getCountFromServer } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { STORE, JURNAL, KEU, AI_WORKER, SITES } from "./insight-config.js";
 import { CITY, cityReady } from "./kota-config.js";
-import * as C from "./insight-calc.js?v=5";
+import * as C from "./insight-calc.js?v=6";
 
 const $ = s => document.querySelector(s), app = $("#app");
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -45,7 +45,7 @@ const card = (title, body, sub) => `<div class="card"><h3>${esc(title)}</h3>${su
 const table = (head, rows, tot) => `<div class="wrap"><table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}${tot ? `<tr class="tot">${tot.map(c => `<td>${c}</td>`).join("")}</tr>` : ""}</tbody></table></div>`;
 
 /* ---------- data ---------- */
-const D = { loaded: false, has: {}, errs: [], orders: [], produk: [], aksesoris: [], tx: [], visits: {}, jur: null, city: {}, ai: null };
+const D = { loaded: false, has: {}, errs: [], orders: [], produk: [], aksesoris: [], stok: [], tx: [], visits: {}, jur: null, city: {}, ai: null };
 const waitUser = (auth, ms = 6000) => new Promise(res => { let done = 0, un = () => { }; const fin = u => { if (done) return; done = 1; try { un(); } catch { } res(u); }; un = onAuthStateChanged(auth, u => { if (u) fin(u); }); setTimeout(() => fin(null), ms); });
 let sApp, sDb, cDb;
 async function load() {
@@ -58,8 +58,8 @@ async function load() {
   const E = (n, p) => p.catch(e => { D.errs.push(n + ": " + (e.code || e.message)); return null; });
   const docs = s => s ? s.docs.map(d => ({ id: d.id, ...d.data() })) : [];
   const cnt = async q => { const r = await getCountFromServer(q); return r.data().count; };
-  const [os, ps, as, tx, st, arts, posts, users, pend, appr, ca, sp, ai] = await Promise.all([
-    E("order", getDocs(collection(sDb, "orders"))), E("produk", getDocs(collection(sDb, "produk"))), E("aksesoris", getDocs(collection(sDb, "aksesoris"))),
+  const [os, ps, as, sk, tx, st, arts, posts, users, pend, appr, ca, sp, ai] = await Promise.all([
+    E("order", getDocs(collection(sDb, "orders"))), E("produk", getDocs(collection(sDb, "produk"))), E("aksesoris", getDocs(collection(sDb, "aksesoris"))), E("stok", getDocs(collection(sDb, "stok"))),
     D.has.keu ? E("keuangan", getDocs(collection(kDb, "transaksi"))) : null,
     D.has.city ? E("statistik", getDocs(collection(cDb, "stats"))) : null,
     D.has.jur ? E("artikel", getDocs(collection(jDb, "articles"))) : null,
@@ -70,7 +70,7 @@ async function load() {
     D.has.city ? E("sorotan", getDoc(doc(cDb, "cityConfig", "spotlight"))) : null,
     aiCall("/agen").catch(() => null)
   ]);
-  D.orders = docs(os).map(C.normOrder); D.produk = docs(ps); D.aksesoris = docs(as); D.tx = docs(tx);
+  D.orders = docs(os).map(C.normOrder); D.produk = docs(ps); D.aksesoris = docs(as); D.stok = docs(sk); D.tx = docs(tx);
   D.visits = C.buildVisits(docs(st)); D.city = { pending: pend, approved: appr, arts: docs(ca), spot: sp && sp.exists() ? sp.data() : null };
   D.jur = D.has.jur ? { arts: docs(arts), posts, users } : null; D.ai = ai; D.loaded = true; render();
 }
@@ -182,12 +182,12 @@ function vAktivitas() {
 
 /* ---------- ringkasan data ---------- */
 function agg() {
-  const t = today(), sm = C.salesSummary(D.orders, t), mm = C.moneySummary(D.tx, t), sr = C.stockRows(D.produk, D.aksesoris), low = C.lowStock(sr), vs = C.series(D.visits, ALL, "day", 14, t);
+  const t = today(), sm = C.salesSummary(D.orders, t), mm = C.moneySummary(D.tx, t), sr = C.stockRows(D.produk, D.aksesoris, D.stok), low = C.lowStock(sr), vs = C.series(D.visits, ALL, "day", 14, t);
   return { t, sm, mm, sr, low, vs };
 }
 function todoList(a) {
   const pendingN = D.orders.filter(o => o.status === "pending").length, dpN = D.orders.filter(o => o.status === "dp").length;
-  const items = [["Order belum dibayar", pendingN, "web/order"], ["DP belum lunas", dpN, "web/order"], ["Stok menipis / habis", a.low.length, "web/stok"], ["Foto galeri menunggu", D.city.pending || 0, "kota/galeri"]];
+  const items = [["Order belum dibayar", pendingN, "web/order"], ["DP belum lunas", dpN, "web/order"], ["Stok menipis / habis", a.low.length, "web/stok"], ["Ditandai sold, stok masih ada", C.soldWithStock(a.sr).length, "web/stok"], ["Foto galeri menunggu", D.city.pending || 0, "kota/galeri"]];
   return `<div class="todo">${items.map(([l, n, go]) => `<a href="#" data-go="${go}"><span>${esc(l)}</span><b>${n0(n)}</b></a>`).join("")}</div>`;
 }
 function aiMini() {
@@ -232,7 +232,7 @@ function vRingkasan() {
   <div class="grid g2" style="margin-top:12px">${card("Artikel terlaris", sm.top.length ? table(["Artikel", "Terjual"], sm.top.slice(0, 10).map(([n, q]) => [esc(n), n0(q)])) : '<p class="muted">Belum ada order berbayar.</p>')}${card("Order terakhir", table(["Kode", "Nama", "Total", "Status"], [...D.orders].sort((x, y) => y.t - x.t).slice(0, 8).map(o => [esc(o.kode), esc(o.nama), C.rp(o.total), `<span class="chip ${o.status === "lunas" ? "" : o.status === "pending" ? "warn" : "off"}">${esc(o.status)}</span>`])))}</div>
   ${sec("rg-p", "Produk & Stok", "stok per ukuran")}
   <div class="kpis">${kpi("Item", n0(a.sr.length), "produk + aksesoris")}${kpi("Menipis / habis", n0(a.low.length), "stok ≤ 5 (bukan PO/sold)", a.low.length ? "t4" : "t3")}${kpi("PO dibuka", n0(poRows.filter(p => !p.poClosed).length), "produk badge pre", "t2")}${kpi("Sold out", n0(sold), "badge sold")}</div>
-  <div class="card">${table(["Item", "Jenis", "Stok per ukuran", "Total", "Status"], [...a.sr].sort((x, y) => x.total - y.total).map(r => [esc(r.name), esc(r.kind), r.per.length ? r.per.map(p => `${esc(p.size)}:${p.n}`).join(" ") : "-", n0(r.total), r.badge === "pre" ? '<span class="chip warn">PO</span>' : r.badge === "sold" ? '<span class="chip off">sold</span>' : r.total === 0 ? '<span class="chip bad">habis</span>' : r.total <= 5 ? '<span class="chip warn">menipis</span>' : '<span class="chip">aman</span>']))}</div>
+  <div class="card">${table(["Item", "Jenis", "Stok per ukuran", "Total", "Status"], [...a.sr].sort((x, y) => (x.total ?? 1e9) - (y.total ?? 1e9)).map(r => [esc(r.name), esc(r.kind), r.per.length ? r.per.map(p => `${esc(p.size)}:${p.n}`).join(" ") : "-", r.total === null ? "tidak dibatasi" : n0(r.total), r.badge === "pre" ? '<span class="chip warn">PO</span>' : r.badge === "sold" ? `<span class="chip ${r.total > 0 ? "warn" : "off"}">${r.total > 0 ? "sold, stok masih ada" : "sold"}</span>` : r.total === null ? '<span class="chip">aman</span>' : r.total === 0 ? '<span class="chip bad">habis</span>' : r.total <= 5 ? '<span class="chip warn">menipis</span>' : '<span class="chip">aman</span>']))}</div>
   ${sec("rg-k", "Keuangan", D.has.keu ? "dari aplikasi Keuangan" : "belum login ke Keuangan")}
   <div class="kpis">${kpi("Saldo kas", C.rp(mm.kas), "semua waktu", "t1")}${kpi("Pemasukan bulan ini", C.rp(mm.masuk), "", "t3")}${kpi("Pengeluaran bulan ini", C.rp(mm.keluar), "", "t4")}${kpi("Bersih bulan ini", C.rp(mm.net), "", "t2")}</div>
   <div class="grid g2">${card("Masuk vs keluar 6 bulan", bars(m6.map(m => C.labelOf("month", m)), [{ name: "Masuk", color: COL.mint, vals: m6.map(m => (mm.months[m] || { masuk: 0 }).masuk) }, { name: "Keluar", color: COL.pop, vals: m6.map(m => (mm.months[m] || { keluar: 0 }).keluar) }]))}${card("Per kelompok bulan ini", table(["Kelompok", "Masuk", "Keluar"], Object.entries(mm.grup).map(([g, x]) => [esc(g), C.rp(x.masuk), C.rp(x.keluar)])))}</div>
