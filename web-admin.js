@@ -126,13 +126,13 @@ function terimaOrder(data) {
     ordersError = '';
     jadwalGambar();
 }
-const sedangMengisi = () => [...document.querySelectorAll('#orderList input, #rkDetailBody input')].some(i => i === document.activeElement || i.value !== i.defaultValue);
+const sedangMengisi = (di = '#orderList input, #rkDetailBody input') => [...document.querySelectorAll(di)].some(i => i === document.activeElement || i.value !== i.defaultValue);
 const jadwalGambar = (ms = 200) => { clearTimeout(jadwalGambar.t); jadwalGambar.t = setTimeout(gambarOrder, ms); };
 function gambarOrder() {
     if (sedangMengisi()) { updateOrderStats(); return jadwalGambar(3000); }
     isiFilterProduk();
     renderOrders();
-    renderPoAdmin();
+    if (!sedangMengisi('#poList input, #poList textarea')) renderPoAdmin();
     if (customersLoaded) renderCustomers();
 }
 async function loadOrders() {
