@@ -20,6 +20,7 @@ Menambah atau mengganti nama menu: ubah `MENU` di `shell.js` (`[panel, tab, nama
 - Tombol berbahaya atau jarang dipakai masuk ke menu "..." (`details.mn`), dan setiap hapus harus bertanya dulu.
 - Alamat bagian ketiga membuka saringan: `#web/order/dp`, `#web/order/pending`.
 - Lencana angka di menu dikirim panel lewat `postMessage({ fvck: "angka", isi: { "web/order": 2 } })`.
+- Beranda, Order, dan Pengiriman mendengarkan database (`onSnapshot`), jadi berubah sendiri. Daftar order menunggu dulu selama ada isian yang belum disimpan (`sedangMengisi` di `web-admin.js`).
 - Rumus "perlu dikirim" (lunas, belum ada resi, belum ditandai dikirim) ada di 3 file dan harus sama: `web-admin.js`, `web-admin-kirim.js`, `insight-calc.js`.
 - Kalau CSS/JS berubah, naikkan `?v=` di html yang memuatnya. `web-admin-kirim.js` diimpor dari dua file, versinya harus sama.
 

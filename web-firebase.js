@@ -351,6 +351,12 @@ export async function getOrders() {
     }
 }
 
+// Dengarkan semua order: order baru, pembayaran Midtrans, dan perubahan dari perangkat lain langsung masuk.
+export function listenOrders(cb) {
+    const q = query(collection(adminDb, "orders"), orderBy("createdAt", "desc"));
+    return onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), err => console.error("Gagal mendengarkan order:", err));
+}
+
 export async function updateOrderStatus(orderId, status) {
     try { await updateDoc(doc(adminDb, "orders", orderId), { status }); return true; }
     catch (err) { return false; }
