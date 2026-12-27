@@ -6,9 +6,9 @@ html,body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 var(-
 h2{margin:0 0 4px;font:700 26px/1.1 var(--fun)}h3{margin:0 0 8px;font:700 22px/1.1 var(--fun)}
 .muted{color:var(--muted);font-size:13px}.sub{color:var(--muted);font-size:12px;margin:2px 0 8px}
 .grid{display:grid;gap:12px}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 12px}
 .kpi{border:2px solid var(--ink);border-radius:16px;background:#fff;padding:12px;box-shadow:var(--sh)}
-.kpi small{display:block;color:var(--muted);font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.kpi b{display:block;font:700 30px/1.05 var(--fun);margin:2px 0}.kpi i{font-style:normal;font-size:12px;color:var(--muted)}
+.kpi small{display:block;color:var(--ink);font-weight:700;font-size:12.5px}.kpi b{display:block;font:700 28px/1.1 var(--fun);margin:2px 0;white-space:nowrap}.kpi i{font-style:normal;font-size:12px;color:#4a4a47}
 .kpi.t1{background:var(--sun)}.kpi.t2{background:var(--lav)}.kpi.t3{background:var(--mint)}.kpi.t4{background:#ffd0ca}
 .card{border:2px solid var(--ink);border-radius:16px;background:var(--card);padding:14px;box-shadow:var(--sh);min-width:0}
 .card+.card{margin-top:0}
@@ -21,7 +21,14 @@ select,input[type=text],textarea{background:#fff;color:var(--ink);border:2px sol
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 6px;border-bottom:1.5px dashed var(--rule);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal}th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--ink)}tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
 .wrap{overflow-x:auto}
 .chip{display:inline-block;padding:1px 9px;border:2px solid var(--ink);border-radius:99px;background:var(--mint);font-size:11px;font-weight:800}.chip.warn{background:var(--sun)}.chip.bad{background:#ffd0ca}.chip.off{background:#e7e5ea;color:var(--muted)}
-.todo{display:grid;gap:8px}.todo a,.todo div.row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 12px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);text-decoration:none;font-weight:700}.todo b{font:700 22px var(--fun)}
+.jd{font:800 13.5px var(--font);margin:16px 0 8px}
+.todo{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.todo a{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 14px;border:2px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);text-decoration:none;font-weight:700;box-shadow:var(--sh)}
+.todo a:active{transform:translateY(2px);box-shadow:none}
+.todo b{flex:none;min-width:38px;height:38px;padding:0 8px;display:grid;place-items:center;border:2px solid var(--ink);border-radius:12px;background:var(--sun);font:800 17px var(--font)}
+.todo span{flex:1;min-width:0}.todo small{display:block;color:var(--muted);font-weight:500;font-size:12.5px}.todo i{font:700 22px var(--font);color:var(--muted)}
+.beres{margin:0;padding:14px;border:2px dashed var(--ink);border-radius:14px;background:#fff;font-weight:600}
+html.embedded #app>.sec:first-child h2{display:none}html.embedded #app>.sec:first-child{margin-top:0}html.embedded #app>.sec:first-child:has(>h2:only-child){display:none}html.embedded #app>.sec:first-child+.jd{margin-top:2px}
 .note{border:2px dashed var(--ink);border-radius:14px;padding:10px 12px;background:#fff;font-size:12.5px;color:#444;line-height:1.5}
 .sec{margin:18px 0 6px;display:flex;align-items:baseline;gap:10px}.sec h2{margin:0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:13px;opacity:0;pointer-events:none;transition:.2s;max-width:90vw;z-index:9;box-shadow:0 3px 0 var(--sun)}.toast.show{opacity:1}

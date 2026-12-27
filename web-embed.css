@@ -3,6 +3,11 @@
 html.embedded .sidebar,
 html.embedded .mobile-header,
 html.embedded .mobile-nav { display: none !important; }
-html.embedded .main { margin: 0 auto !important; padding: 24px 28px 70px !important; max-width: 1180px; min-height: 0; }
-@media (max-width: 760px) { html.embedded .main { padding: 18px 14px 80px !important; } }
+html.embedded .main { margin: 0 auto !important; padding: 18px 28px 70px !important; max-width: 1180px; min-height: 0; }
+@media (max-width: 760px) { html.embedded .main { padding: 14px 14px 60px !important; } }
 html.embedded body { min-height: 0; }
+/* Judul halaman sudah ada di bilah atas shell */
+html.embedded .main > .tab-content > .page-header .page-title,
+html.embedded .main > .tab-content > .header-row .page-title { display: none; }
+html.embedded .main .page-desc { margin-top: 0; }
+@media (max-width: 760px) { html.embedded .main .header-row { flex-wrap: nowrap; align-items: center; } html.embedded .main .header-row > div:first-child { flex: 1; min-width: 0; } }

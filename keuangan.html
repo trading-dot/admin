@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="keuangan-style.css?v=7">
-<link rel="stylesheet" href="keuangan-embed.css">
-<script src="bridge.js" data-app="keuangan"></script>
+<link rel="stylesheet" href="keuangan-embed.css?v=2">
+<script src="bridge.js?v=2" data-app="keuangan"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -65,7 +65,7 @@
       <div class="top">
         <div class="tr"><span class="ball sm mob">⚽</span><h1 id="ttl">Dasbor</h1></div>
         <div class="tr mob">
-          <button class="ic" data-sync aria-label="Tarik order web"><svg class="i syncIc"><use href="#i-sync"/></svg></button>
+          <button class="ic tarik" data-sync aria-label="Tarik order web"><svg class="i syncIc"><use href="#i-sync"/></svg><span>Tarik order</span></button>
           <button class="ic" data-out aria-label="Keluar"><svg class="i"><use href="#i-logout"/></svg></button>
         </div>
       </div>
@@ -85,8 +85,8 @@
 
       <div class="score">
         <div class="half">
-          <div><div class="mut">Gol masuk</div><div class="num g" id="sMasuk">-</div></div>
-          <div><div class="mut">Kebobolan</div><div class="num r" id="sKeluar">-</div></div>
+          <div><div class="mut">Uang masuk</div><div class="num g" id="sMasuk">-</div></div>
+          <div><div class="mut">Uang keluar</div><div class="num r" id="sKeluar">-</div></div>
         </div>
         <div class="use"><i id="sBar"></i></div>
         <div class="use-lbl"><span id="sPct"></span><span>Sisa <b id="sSisa"></b></span></div>

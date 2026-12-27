@@ -11,3 +11,13 @@
 .g-sw{display:flex;align-items:center;gap:8px;font-weight:700;margin:4px 0}.g-sw input{width:20px;height:20px}
 .g-ban{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px dashed var(--rule);padding:6px 0;font-size:12px}
 .g-grp{margin:26px 0 0;padding:6px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--sun);display:inline-block;scroll-margin-top:8px}
+
+/* ===== Rapi: satu menu = satu bagian; judul halaman ada di bilah atas shell ===== */
+html.embedded .g-sec,html.embedded .g-grp,html.embedded .g-sec>h2{display:none}
+html.embedded[data-g=dinding] #sec-dinding,html.embedded[data-g=stiker] #sec-stiker,html.embedded[data-g=musik] #sec-musik,html.embedded[data-g=dindingkota] #sec-dindingkota,html.embedded[data-g=stikerkota] #sec-stikerkota{display:block}
+html.embedded #app{display:flex;flex-direction:column}
+html.embedded .g-atur{order:2;margin-top:24px}
+html.embedded[data-g=musik] .g-atur{display:none}
+.g-live{max-width:956px;margin:14px auto 0}
+html.embedded:not([data-g=dinding]) .g-live{display:none}
+@media(max-width:980px){.g-live{margin:14px 12px 0}}

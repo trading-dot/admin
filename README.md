@@ -1,18 +1,31 @@
 # admin.fucktherules.my.id
 
-Admin gabungan FVCKTHERULES: **satu login**, menu hamburger, kategori -> sub tab.
+Admin gabungan FVCKTHERULES: **satu login**, satu menu yang dikelompokkan per pekerjaan. Di laptop menu tetap di kiri; di HP ada bilah cepat di bawah (Beranda, Order, Kirim, Kas, Menu).
 
-| Kategori | Sumber | Sub tab |
-|---|---|---|
-| Web Utama | admin web utama (`web*.html/js/css`) | Order, Rekap Pesanan, Pengiriman, Artikel PO, Produk, Aksesoris, Tata Letak, Stok, Voucher, Galeri, Banner, Member |
-| Jurnal | admin jurnal (`jurnal*`) | Overview, AI review, Articles, Discussion, Settings |
-| Keuangan | aplikasi keuangan (`keuangan*`) | Dasbor, Pemasukan, Pengeluaran, Rekap Kaos, Ongkir |
-| Kota | tab baru `kota.*` (Progres) | Progres |
-| AI Office | tautan ke https://ai.fucktherules.my.id | - |
+| Kelompok | Isi (panel/tab di alamat `#panel/tab`) |
+|---|---|
+| Jualan | Beranda (`insight/utama`), Order, Pengiriman (`web/kirim`), Rekap Pesanan, Kabar Pre Order (`web/lacak`), Pelanggan |
+| Toko | Produk, Aksesoris, Stok, Voucher, Urutan Produk (`web/tata`), Banner, Galeri Toko |
+| Keuangan | Ringkasan Kas (`keuangan/dash`), Pemasukan, Pengeluaran, Laba Kaos, Ongkir |
+| Laporan | Laporan Lengkap (`insight/ringkasan`), Pengunjung, Aktivitas Pengunjung, Tanya AI |
+| Jurnal | Ringkasan Jurnal, Cek Tulisan AI, Artikel, Diskusi, Atur Jurnal |
+| Kota & Game | Progres di Kota, Sorotan Kota, Foto Kota, Dinding dan Stiker Kota/Game, Musik Game |
+| Kantor AI | tautan ke https://ai.fucktherules.my.id |
+
+Menambah atau mengganti nama menu: ubah `MENU` di `shell.js` (`[panel, tab, nama, ikon, kata bantu pencarian]`). Tombol cepat HP: `CEPAT`.
+
+## Aturan tampilan
+- Judul halaman hanya di bilah atas shell; panel tidak menampilkan judulnya lagi saat dibuka lewat shell.
+- Huruf tulisan tangan (Gaegu) hanya untuk judul dan angka besar, sisanya Inter. Tulis kalimat biasa, bukan HURUF BESAR.
+- Tombol berbahaya atau jarang dipakai masuk ke menu "..." (`details.mn`), dan setiap hapus harus bertanya dulu.
+- Alamat bagian ketiga membuka saringan: `#web/order/dp`, `#web/order/pending`.
+- Lencana angka di menu dikirim panel lewat `postMessage({ fvck: "angka", isi: { "web/order": 2 } })`.
+- Rumus "perlu dikirim" (lunas, belum ada resi, belum ditandai dikirim) ada di 3 file dan harus sama: `web-admin.js`, `web-admin-kirim.js`, `insight-calc.js`.
+- Kalau CSS/JS berubah, naikkan `?v=` di html yang memuatnya. `web-admin-kirim.js` diimpor dari dua file, versinya harus sama.
 
 ## Cara kerja
 - `index.html` + `auth.js` = login sekali. Login masuk ke 4 koneksi Firebase sekaligus (toko x2, jurnal, keuangan) dengan email & password yang sama.
-- Semua file ada di root (tanpa folder). Tiap panel dimuat di iframe (`web.html`, `jurnal.html`, `keuangan.html`) dan memakai sesi yang sama (satu origin). Kode isi panel tidak diubah; perubahan hanya:
+- Semua file ada di root (tanpa folder). Tiap panel dimuat di iframe (`web.html`, `jurnal.html`, `keuangan.html`) dan memakai sesi yang sama (satu origin). Selain tampilan, perubahan di panel jurnal dan keuangan hanya:
   - `jurnal-firebase.js` dan `keuangan-app.js`: app Firebase diberi nama (`jurnalAdmin`, `keuanganAdmin`) supaya sesi dari shell terbaca.
   - tiap `index.html` panel: tambah `*-embed.css` (tema + sembunyikan navigasi bawaan) dan `bridge.js`.
 - Panel yang dibuka langsung (mis. `/keuangan.html`) otomatis dialihkan ke shell.

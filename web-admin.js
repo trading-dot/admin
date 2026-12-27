@@ -48,7 +48,6 @@ onAuthStateChanged(adminAuth, async (user) => {
         document.getElementById('loginPage').style.display = 'none';
         document.getElementById('adminPage').style.display = 'block';
         console.log('Login admin sebagai:', user.email);
-        showToast('LOGIN SEBAGAI: ' + user.email);
 
         await Promise.all([
             loadOrders(),
@@ -78,13 +77,13 @@ window.doLogin = async () => {
 
     err.style.display = 'none';
     btn.disabled = true;
-    btn.innerText = 'MASUK...';
+    btn.innerText = 'Masuk...';
 
     const ok = await loginAdmin(email, pass);
     if (!ok) {
         err.style.display = 'block';
         btn.disabled = false;
-        btn.innerText = 'MASUK';
+        btn.innerText = 'Masuk';
     }
 };
 
@@ -130,13 +129,6 @@ async function loadOrders() {
     if (customersLoaded) renderCustomers();
 }
 
-window.filterOrder = (filter, el) => {
-    currentFilter = filter;
-    document.querySelectorAll('#tab-order .filter-bar .filter-btn').forEach(b => b.classList.remove('active'));
-    el.classList.add('active');
-    renderOrders();
-};
-
 function isiFilterProduk() {
     const select = document.getElementById('filterProduk');
     if (!select) return;
@@ -155,6 +147,7 @@ window.filterProdukOrder = (produk) => {
     renderOrders();
 };
 
+const uiBuka = {};          // orderId -> true: kartu order sedang dibuka
 const uiHarga = {};         // orderId -> true: form edit harga terbuka
 const uiDP = {};            // orderId -> true: admin memilih status DP, nominal belum disimpan
 const poUpd = {}, poUpdUnsub = {};    // update per ARTIKEL: produkId -> daftar update
@@ -175,6 +168,8 @@ const isPoOrder = o => turunanPO(o, allProduk).isPO;
 let orderQuery = '';
 window.searchOrder = (q) => { orderQuery = String(q || '').trim().toLowerCase(); renderOrders(true); };
 
+// Lunas, belum ada resi, dan belum ditandai dikirim (pesanan DP menunggu pelunasan dulu)
+const perluKirim = o => o.status === 'lunas' && !o.resi && o.statusKirim !== 'dikirim';
 function updateOrderStats() {
     const cnt = st => allOrders.filter(o => (o.status || 'pending') === st).length;
     const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
@@ -183,6 +178,8 @@ function updateOrderStats() {
     set('stPending', pending);
     set('stDp', cnt('dp'));
     set('stLunas', cnt('lunas'));
+    set('stTolak', cnt('rejected'));
+    if (ordersReady && window.parent !== window) window.parent.postMessage({ fvck: 'angka', isi: { 'web/order': pending, 'web/kirim': allOrders.filter(perluKirim).length } }, location.origin);   // lencana di menu
     const b = $('badgePending');
     if (b) { b.textContent = pending; b.classList.toggle('show', pending > 0); }
 }
@@ -225,10 +222,10 @@ function orderCardHTML(o, pel) {
     const dpNom = Number(o.dpNominal || 0);
     const po = isPoOrder(o);
     const date = new Date(o.createdAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-    let sc = 's-pending', st = 'PENDING';
-    if (status === 'lunas') { sc = 's-approved'; st = 'LUNAS'; }
+    let sc = 's-pending', st = 'Belum bayar';
+    if (status === 'lunas') { sc = 's-approved'; st = 'Lunas'; }
     if (status === 'dp') { sc = 's-dp'; st = 'DP'; }
-    if (status === 'rejected') { sc = 's-rejected'; st = 'DITOLAK'; }
+    if (status === 'rejected') { sc = 's-rejected'; st = 'Ditolak'; }
 
     const items = Array.isArray(o.produk)
         ? o.produk.map(p => ({ nama: p.nama, warna: p.warna, size: p.size, tambahan: p.tambahan }))
@@ -256,7 +253,7 @@ function orderCardHTML(o, pel) {
                 </div>
             </div>
             <button onclick="simpanDP('${o.id}')" class="btn-sm btn-approve btn-block" style="margin-top:12px"><i class="fas fa-save"></i> ${status === 'dp' ? 'Update DP' : 'Simpan DP'}</button>
-            ${status !== 'dp' ? '<div class="oc-hint">Status baru berubah menjadi DP setelah nominal disimpan.</div>' : ''}
+            ${status !== 'dp' ? '<div class="oc-hint">Status berubah menjadi DP setelah nominal disimpan.</div>' : ''}
         </div>` : '';
 
     const verifBlock = (pel && pel.status === 'menunggu_verifikasi' && status === 'dp') ? `
@@ -286,7 +283,7 @@ function orderCardHTML(o, pel) {
 
     const resiBlock = (status === 'dp' || status === 'lunas') ? `
         <div class="oc-section">
-            <div class="oc-sec-title">Nomor resi ${o.resi ? '<span class="ok">· sudah diunggah</span>' : '· belum diunggah'}</div>
+            <div class="oc-sec-title">Nomor resi ${o.resi ? '<span class="ok">· tersimpan</span>' : ''}</div>
             <div class="oc-row">
                 <input type="text" class="oc-input" style="flex:1;min-width:160px;width:auto" id="resiInput-${o.id}" value="${esc(o.resi || '')}" placeholder="mis. JP1234567890" autocomplete="off" maxlength="60">
                 <button onclick="simpanResi('${o.id}')" class="btn-sm btn-approve" style="flex:none"><i class="fas fa-truck"></i> ${o.resi ? 'Update resi' : 'Simpan resi'}</button>
@@ -294,64 +291,83 @@ function orderCardHTML(o, pel) {
             </div>
         </div>` : '';
 
-    return `
-    <div class="order-card st-${status}">
-        <div class="oc-head">
-            <div style="min-width:0">
-                <div class="order-name">${esc(o.nama)}</div>
-                <div class="oc-meta">
-                    <span class="chip id" title="ID order">${esc(idOrder(o))}</span>
-                    <span class="chip ${po ? 'po' : 'ready'}">${po ? 'Pre Order' : 'Ready Stock'}</span>
-                    <span class="order-time" style="margin:0">${date}</span>
-                </div>
-            </div>
-            <div class="oc-head-right">
-                <div class="status-badge ${sc}">${st}</div>
-                <button class="icon-del" onclick="hapusOrder('${o.id}')" title="Hapus order"><i class="fas fa-trash"></i></button>
-            </div>
-        </div>
+    const buka = !!uiBuka[o.id];
+    const barang = items.map(p => esc(p.nama) + ((p.warna === '-' && p.size === '-') ? '' : ` · ${esc(p.warna)} / ${esc(p.size)}`)).join('<br>');
+    const langkah = verifBlock ? '<span class="oc-next cek"><i class="fas fa-bell"></i> Bukti pelunasan masuk, cek sekarang</span>'
+        : status === 'dp' ? `<span class="oc-next">Sisa ${rp(o.sisaBayar)}</span>`
+        : o.resi ? `<span class="oc-next"><i class="fas fa-truck"></i> ${esc(o.resi)}</span>`
+        : o.statusKirim === 'dikirim' ? '<span class="oc-next"><i class="fas fa-truck"></i> Sudah dikirim</span>'
+        : perluKirim(o) ? '<span class="oc-next">Belum ada resi</span>' : '';
+    const kepala = `
+        <button class="oc-top" onclick="bukaOrder('${o.id}')" aria-expanded="${buka}">
+            <span class="oc-kiri">
+                <span class="order-name">${esc(o.nama)}</span>
+                <span class="oc-barang">${barang}</span>
+                <span class="oc-kecil">${date} · ${po ? 'Pre Order' : 'Ready'}</span>
+                ${langkah}
+            </span>
+            <span class="oc-kanan">
+                <span class="status-badge ${sc}">${st}</span>
+                <b class="oc-harga">${rp(total)}</b>
+                <i class="fas fa-chevron-down"></i>
+            </span>
+        </button>`;
+    if (!buka) return `<div class="order-card st-${status}">${kepala}</div>`;
 
+    const wa = String(o.wa || '').replace(/\D/g, '').replace(/^0/, '62');
+    return `
+    <div class="order-card st-${status} buka">
+        ${kepala}
+        ${verifBlock}
         <div class="oc-body">
             <div class="oc-items">${itemsHTML}</div>
             <div class="order-info">
-                <div class="info-item">WhatsApp <span>${esc(o.wa)}</span></div>
-                ${o.email ? `<div class="info-item">Email <span>${esc(o.email)}</span></div>` : ''}
+                <div class="info-item">ID order <span class="oc-id">${esc(idOrder(o))}</span></div>
+                <div class="info-item">WhatsApp <span>${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener">${esc(o.wa)}</a>` : '-'}</span></div>
                 <div class="info-item full">Alamat <span>${esc(o.alamat)}</span></div>
+                ${o.email ? `<div class="info-item full">Email <span>${esc(o.email)}</span></div>` : ''}
                 <div class="info-item">Harga kaos <span>${o.hargaKaos ? rp(o.hargaKaos) : '-'}</span></div>
                 <div class="info-item">Ongkir <span>${o.ongkir ? rp(o.ongkir) : '-'}</span></div>
                 ${payInfoHTML(o)}
                 ${voucherHTML}
             </div>
             <div class="oc-total">
-                <div><div class="lbl">TOTAL</div><div class="val">${rp(total)}</div></div>
+                <div class="lbl">Total</div><div class="val">${rp(total)}</div>
                 ${subTotal}
             </div>
         </div>
 
         <div class="order-actions">
-            ${o.buktiURL ? `<a href="${esc(o.buktiURL)}" target="_blank" rel="noopener" class="btn-sm btn-bukti"><i class="fas fa-image"></i> Bukti 1</a>` : ''}
-            ${(pel && pel.buktiPelunasanURL) ? `<a href="${esc(pel.buktiPelunasanURL)}" target="_blank" rel="noopener" class="btn-sm btn-bukti"><i class="fas fa-image"></i> Bukti 2</a>` : ''}
+            <label class="oc-status">Status bayar
+                <select class="status-select" onchange="gantiStatusOrder('${o.id}', this.value)">
+                    <option value="pending" ${uiStatus === 'pending' ? 'selected' : ''}>Belum bayar</option>
+                    <option value="dp" ${uiStatus === 'dp' ? 'selected' : ''}>DP</option>
+                    <option value="lunas" ${uiStatus === 'lunas' ? 'selected' : ''}>Lunas</option>
+                    <option value="rejected" ${uiStatus === 'rejected' ? 'selected' : ''}>Ditolak</option>
+                </select>
+            </label>
+            ${o.buktiURL ? `<a href="${esc(o.buktiURL)}" target="_blank" rel="noopener" class="btn-sm btn-bukti"><i class="fas fa-image"></i> Bukti bayar</a>` : ''}
+            ${(pel && pel.buktiPelunasanURL) ? `<a href="${esc(pel.buktiPelunasanURL)}" target="_blank" rel="noopener" class="btn-sm btn-bukti"><i class="fas fa-image"></i> Bukti pelunasan</a>` : ''}
             ${uiHarga[o.id] ? '' : `<button onclick="bukaEditHarga('${o.id}')" class="btn-sm btn-bukti"><i class="fas fa-pen"></i> Edit harga</button>`}
-            <select class="status-select" onchange="gantiStatusOrder('${o.id}', this.value)" aria-label="Ubah status order">
-                <option value="pending" ${uiStatus === 'pending' ? 'selected' : ''}>⏳ Pending</option>
-                <option value="dp" ${uiStatus === 'dp' ? 'selected' : ''}>💳 DP</option>
-                <option value="lunas" ${uiStatus === 'lunas' ? 'selected' : ''}>✅ Lunas</option>
-                <option value="rejected" ${uiStatus === 'rejected' ? 'selected' : ''}>❌ Ditolak</option>
-            </select>
         </div>
         ${dpBlock}
-        ${verifBlock}
         ${hargaBlock}
         ${resiBlock}
+        <div class="oc-kaki"><button class="btn-hapus" onclick="hapusOrder('${o.id}')"><i class="fas fa-trash"></i> Hapus order</button></div>
     </div>`;
 }
 
 window.filterOrder = (filter, el) => {
     currentFilter = filter;
-    document.querySelectorAll('#tab-order .filter-bar .filter-btn').forEach(b => b.classList.remove('active'));
-    el.classList.add('active');
+    document.querySelectorAll('#orderFilter .filter-btn').forEach(b => b.classList.toggle('active', b === el));
     renderOrders(true);
 };
+// Dipanggil bridge.js: Beranda membuka #web/order/dp langsung ke saringan DP
+window.saringOrder = (f) => { const b = document.querySelector(`#orderFilter [data-f="${f}"]`); if (b) window.filterOrder(f, b); };
+window.bukaOrder = (id) => { if (uiBuka[id]) { delete uiBuka[id]; delete uiHarga[id]; delete uiDP[id]; } else uiBuka[id] = true; renderOrders(true); };
+window.addEventListener('click', e => {       // menu "..." menutup sendiri setelah dipilih atau saat mengetuk tempat lain
+    document.querySelectorAll('details.mn[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.mn-isi button')) d.open = false; });
+});
 
 window.hitungSisaDP = (id) => {
     const inp = $('dpInput-' + id), out = $('dpSisa-' + id);
@@ -368,7 +384,7 @@ async function stokSetelahPulih(o, statusBaru) {
     try {
         const h = await adminSesuaikanStok(o, statusBaru);
         return h === 'potong' ? { stokDikembalikan: false } : {};
-    } catch (e) { console.error(e); showToast('STATUS OK, TAPI STOK GAGAL DIPOTONG LAGI — CEK TAB STOK', true); return {}; }
+    } catch (e) { console.error(e); showToast('Status tersimpan, tapi stok gagal dipotong. Cek halaman Stok.', true); return {}; }
 }
 
 window.simpanDP = async (id) => {
@@ -376,7 +392,7 @@ window.simpanDP = async (id) => {
     if (!o) return;
     const nom = Number(($('dpInput-' + id).value || '').replace(/\D/g, '')) || 0;
     const total = totalOrder(o);
-    if (nom <= 0) return showToast('ISI NOMINAL DP DULU!', true);
+    if (nom <= 0) return showToast('Isi nominal DP dulu!', true);
     if (nom >= total) return showToast('DP TIDAK BOLEH >= TOTAL. Kalau sudah full, pilih LUNAS.', true);
     try {
         const kode = o.kodePelunasan || buatKodePelunasan(prefixUntukOrder(o));   // order lama tanpa ID: ID dibuat sekali di sini
@@ -386,10 +402,10 @@ window.simpanDP = async (id) => {
         const flagStok = await stokSetelahPulih(o, 'dp');
         allOrders = allOrders.map(x => x.id === id ? { ...x, status: 'dp', dpNominal: nom, sisaBayar: sisa, kodePelunasan: kode, orderNo, ...flagStok } : x);
         renderOrders(true);
-        showToast('DP DISIMPAN ✓ SISA ' + rp(sisa));
+        showToast('DP disimpan ✓ sisa ' + rp(sisa));
     } catch (e) {
         console.error(e);
-        showToast('GAGAL SIMPAN DP: ' + errMsg(e), true);
+        showToast('Gagal simpan DP: ' + errMsg(e), true);
     }
 };
 
@@ -410,15 +426,15 @@ window.simpanHarga = async (id) => {
     const o = allOrders.find(x => x.id === id);
     if (!o) return;
     const kaos = angkaDari('hgKaos-' + id), ongkir = angkaDari('hgOngkir-' + id), diskon = angkaDari('hgDiskon-' + id);
-    if (kaos <= 0) return showToast('ISI HARGA KAOS DULU!', true);
+    if (kaos <= 0) return showToast('Isi harga kaos dulu!', true);
     try {
         const r = await adminEditHarga(o, kaos, ongkir, diskon);
         allOrders = allOrders.map(x => x.id === id ? { ...x, hargaKaos: kaos, ongkir, diskon, totalAkhir: r.total, ...(r.sisa != null ? { sisaBayar: r.sisa } : {}) } : x);
         delete uiHarga[id];
-        showToast('HARGA DISIMPAN ✓ TOTAL ' + rp(r.total));
+        showToast('Harga disimpan ✓ total ' + rp(r.total));
     } catch (e) {
         console.error(e);
-        showToast('GAGAL: ' + errMsg(e), true);
+        showToast('Gagal: ' + errMsg(e), true);
     }
     renderOrders(true);
 };
@@ -427,14 +443,14 @@ window.simpanResi = async (id) => {
     const o = allOrders.find(x => x.id === id);
     if (!o) return;
     const val = ($('resiInput-' + id).value || '').trim();
-    if (!val) return showToast('ISI NOMOR RESI DULU!', true);
+    if (!val) return showToast('Isi nomor resi dulu!', true);
     try {
         const r = await adminSimpanResi(o, val);
         allOrders = allOrders.map(x => x.id === id ? { ...x, resi: r.resi, resiAt: r.resiAt } : x);
-        showToast('RESI DISIMPAN ✓');
+        showToast('Resi disimpan ✓');
     } catch (e) {
         console.error(e);
-        showToast('GAGAL SIMPAN RESI: ' + errMsg(e), true);
+        showToast('Gagal simpan resi: ' + errMsg(e), true);
     }
     renderOrders(true);
 };
@@ -446,10 +462,10 @@ window.hapusResi = async (id) => {
     try {
         await adminSimpanResi(o, '');
         allOrders = allOrders.map(x => x.id === id ? { ...x, resi: '', resiAt: null } : x);
-        showToast('RESI DIHAPUS');
+        showToast('Resi dihapus');
     } catch (e) {
         console.error(e);
-        showToast('GAGAL HAPUS RESI: ' + errMsg(e), true);
+        showToast('Gagal hapus resi: ' + errMsg(e), true);
     }
     renderOrders(true);
 };
@@ -470,10 +486,10 @@ window.gantiStatusOrder = async (id, statusBaru) => {
         const r = await adminSetStatus(o, statusBaru);
         const flag = r && r.stok === 'kembali' ? { stokDikembalikan: true } : r && r.stok === 'potong' ? { stokDikembalikan: false } : {};
         allOrders = allOrders.map(x => x.id === id ? { ...x, status: statusBaru, ...flag } : x);
-        showToast(r && r.stok === 'kembali' ? 'STATUS DIPERBARUI ✓ · STOK DIKEMBALIKAN' : r && r.stok === 'potong' ? 'STATUS DIPERBARUI ✓ · STOK DIPOTONG LAGI' : 'STATUS DIPERBARUI ✓');
+        showToast(r && r.stok === 'kembali' ? 'Status diperbarui ✓ · stok dikembalikan' : r && r.stok === 'potong' ? 'Status diperbarui ✓ · stok dipotong lagi' : 'Status diperbarui ✓');
     } catch (e) {
         console.error(e);
-        showToast('GAGAL UPDATE STATUS!', true);
+        showToast('Gagal mengubah status', true);
     }
     renderOrders(true);
 };
@@ -489,10 +505,10 @@ window.lunaskanOrder = async (id) => {
         const r = await adminLunaskan(id);
         const flagStok = await stokSetelahPulih(o, 'lunas');
         allOrders = allOrders.map(x => x.id === id ? { ...x, status: 'lunas', sisaBayar: 0, ...flagStok } : x);
-        showToast(r.changed ? 'ORDER LUNAS ✓' : 'ORDER SUDAH LUNAS');
+        showToast(r.changed ? 'Order lunas ✓' : 'Order sudah lunas');
     } catch (e) {
         console.error(e);
-        showToast('GAGAL: ' + errMsg(e), true);
+        showToast('Gagal: ' + errMsg(e), true);
     }
     renderOrders(true);
 };
@@ -516,7 +532,7 @@ async function autoSinkron() {
         try { await adminBackfillOrder(o, syncCtx()); ok++; } catch (e) { console.error('autoSinkron', o.id, e); }
     }
     await loadOrders();
-    showToast(`${ok} ORDER LAMA DISINKRONKAN ✓`);
+    showToast(`${ok} order lama disinkronkan ✓`);
 }
 const syncCtx = () => ({ produkList: allProduk.concat(allAks), poTrackMap: Object.fromEntries(allPoTrack.map(t => [t.id, t])) });
 window.sinkronSemuaOrder = async () => {
@@ -527,7 +543,7 @@ window.sinkronSemuaOrder = async () => {
     }
     try { await adminBackfillPoUpdates(syncCtx().poTrackMap); } catch (e) { console.error(e); }
     await loadOrders();
-    showToast(`SINKRON SELESAI: ${ok} OK${gagal ? ', ' + gagal + ' GAGAL (' + galatPertama + ')' : ''}`, gagal > 0);
+    showToast(`Sinkron selesai: ${ok} OK${gagal ? ', ' + gagal + ' gagal (' + galatPertama + ')' : ''}`, gagal > 0);
 };
 
 // Hapus sisa order: pelacakan (lacak + timeline) DAN data pelunasan (supaya tidak muncul lagi di halaman Pelunasan)
@@ -560,11 +576,11 @@ window.bersihkanPelunasanYatim = async () => {
     const idAda = new Set(allOrders.map(o => o.id));
     const kodeAda = new Set(allOrders.map(o => o.kodePelunasan).filter(Boolean));
     const yatim = (allPelunasan || []).filter(p => !idAda.has(p.orderId) && !kodeAda.has(p.id));
-    if (!yatim.length) return showToast('TIDAK ADA DATA SISA');
+    if (!yatim.length) return showToast('Tidak ada data sisa');
     if (!confirm(`Ada ${yatim.length} data pelunasan tanpa order:\n${yatim.map(p => p.id).join(', ')}\n\nHapus semuanya?`)) return;
     try {
         for (const p of yatim) await deleteDoc(doc(adminDb, "pelunasan", p.id));
-        showToast(`${yatim.length} DATA SISA DIHAPUS`);
+        showToast(`${yatim.length} data sisa dihapus`);
     } catch (e) { console.error(e); alert('Gagal membersihkan'); }
 };
 
@@ -576,11 +592,11 @@ window.bersihkanLacakYatim = async () => {
         const kodeAda = new Set(allOrders.map(o => o.kodePelunasan).filter(Boolean));
         const semua = await adminKodeLacakAda();
         const yatim = [...semua].filter(k => !kodeAda.has(k));
-        if (!yatim.length) return showToast('TIDAK ADA DATA SISA');
+        if (!yatim.length) return showToast('Tidak ada data sisa');
         if (!confirm(`Ada ${yatim.length} data pelacakan tanpa order:\n${yatim.join(', ')}\n\nHapus semuanya?`)) return;
         let gagal = 0;
         for (const k of yatim) { if (!(await adminHapusLacak(k))) gagal++; try { await deleteDoc(doc(adminDb, "pelunasan", k)); } catch (e) {} }
-        showToast(gagal ? `${yatim.length - gagal} DIHAPUS, ${gagal} GAGAL` : `${yatim.length} DATA SISA DIHAPUS`);
+        showToast(gagal ? `${yatim.length - gagal} dihapus, ${gagal} gagal` : `${yatim.length} data sisa dihapus`);
         if (gagal) alert('Sebagian gagal dihapus. Pastikan Firestore Rules terbaru sudah dipublish.');
     } catch (e) { console.error(e); alert('Gagal membersihkan'); }
 };
@@ -591,13 +607,13 @@ window.hapusProdukOrder = async () => {
     const dibayar = data.filter(o => o.status === 'lunas' || o.status === 'dp').length;
     const jawab = prompt(`${data.length} order yang tampil akan DIHAPUS PERMANEN${dibayar ? `, ${dibayar} di antaranya sudah dibayar (lunas/DP)` : ''}:\n${data.slice(0, 8).map(idOrder).join(', ')}${data.length > 8 ? ', ...' : ''}\n\nKetik angka ${data.length} untuk melanjutkan.`);
     if (jawab === null) return;
-    if (jawab.trim() !== String(data.length)) return showToast('BATAL: ANGKA TIDAK COCOK', true);
+    if (jawab.trim() !== String(data.length)) return showToast('Batal: angka tidak cocok', true);
     try {
         for (const order of data) {
             await deleteDoc(doc(adminDb, "orders", order.id));
             if (order.kodePelunasan) await hapusJejakOrder(order.kodePelunasan);
         }
-        showToast(`${data.length} ORDER DIHAPUS`);
+        showToast(`${data.length} order dihapus`);
         await loadOrders();
     } catch(err) {
         console.error(err);
@@ -620,7 +636,7 @@ function stokCardHTML(p) {
     const tracked = docs.length > 0;
     const total = docs.reduce((a, d) => a + (Number(d.qty) || 0), 0);
     const chip = !tracked ? `<span class="stok-chip off">Belum dibatasi</span>`
-        : total <= 0 ? `<span class="stok-chip habis">HABIS</span>`
+        : total <= 0 ? `<span class="stok-chip habis">Habis</span>`
         : `<span class="stok-chip ok">Total ${total} pcs</span>`;
     const baris = warna.length ? warna.map(w => `
         <tr>
@@ -629,7 +645,7 @@ function stokCardHTML(p) {
                 const d = stokDocs[stokId(p.id, w, sz)];
                 const q = d ? Number(d.qty) : null;
                 const cls = q === null ? '' : q <= 0 ? 'habis' : q <= STOK_TIPIS ? 'tipis' : '';
-                return `<td><input class="stok-in ${cls}" type="number" inputmode="numeric" min="0" step="1" placeholder="–"
+                return `<td data-l="${sz}"><input class="stok-in ${cls}" aria-label="${esc(w)} ${sz}" type="number" inputmode="numeric" min="0" step="1" placeholder="–"
                     value="${q === null ? '' : q}" data-w="${esc(w)}" data-s="${sz}" oninput="stokInput('${p.id}')"></td>`;
             }).join('')}
             <td class="stok-sum" data-sum>0</td>
@@ -639,7 +655,7 @@ function stokCardHTML(p) {
             <img src="${esc(p.thumbnail || '')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
             <div style="min-width:0;flex:1">
                 <div class="produk-name">${esc(p.nama)}</div>
-                <div class="stok-meta"><span class="produk-badge badge-${esc(p.badge)}">${esc(p.status || p.badge)}</span> ${chip}</div>
+                <div class="stok-meta"><span class="produk-badge badge-${esc(p.badge)}">${esc(teksBadge(p))}</span> ${chip}</div>
             </div>
         </div>
         <div class="stok-scroll">
@@ -649,7 +665,7 @@ function stokCardHTML(p) {
             </table>
         </div>
         <div class="stok-foot">
-            <small>Kosong = ukuran tidak dijual · 0 = habis. Semua kosong lalu simpan = stok tidak dibatasi.</small>
+            <small>Kosong = tidak dijual, 0 = habis. Kalau semua kosong, stok tidak dibatasi.</small>
             <span class="stok-dirty" id="stok-dirty-${p.id}" style="display:none">belum disimpan</span>
             <button class="btn-sm btn-approve" onclick="simpanStok('${p.id}')"><i class="fas fa-save"></i> Simpan stok</button>
         </div>`;
@@ -715,7 +731,7 @@ window.simpanStok = async (pid) => {
         const v = inp.value.trim();
         if (v === '') { cells.push({ warna: inp.dataset.w, size: inp.dataset.s, qty: null }); continue; }
         const n = Number(v);
-        if (!Number.isInteger(n) || n < 0) return showToast('STOK HARUS ANGKA BULAT ≥ 0', true);
+        if (!Number.isInteger(n) || n < 0) return showToast('Stok harus angka bulat ≥ 0', true);
         cells.push({ warna: inp.dataset.w, size: inp.dataset.s, qty: n });
     }
     const btn = card.querySelector('.btn-approve');
@@ -733,10 +749,10 @@ window.simpanStok = async (pid) => {
         const tag = document.getElementById('stok-dirty-' + pid);
         if (tag) tag.style.display = 'none';
         // dokumen stok yang baru ditulis akan datang lewat listener; kartu otomatis segar
-        showToast('STOK DISIMPAN ✓');
+        showToast('Stok disimpan ✓');
     } catch (e) {
         console.error(e);
-        showToast('GAGAL SIMPAN STOK: ' + (e && e.code ? e.code : 'cek rules Firestore'), true);
+        showToast('Gagal simpan stok: ' + (e && e.code ? e.code : 'cek rules Firestore'), true);
     }
     if (btn) btn.disabled = false;
 };
@@ -752,6 +768,22 @@ async function loadProduk() {
     if (rk) rk.refresh();
 }
 
+// Tulisan di badge: label isian sendiri, atau nama status kalau labelnya kosong
+const teksBadge = p => String(p.status || '').trim() || { pre: 'Pre Order', ready: 'Ready', sold: 'Sold Out' }[p.badge] || '-';
+// Tombol di kartu produk/aksesoris: Edit di depan, yang jarang dipakai di menu "..."
+const aksiKartu = (id, jenis) => `
+                    <div class="produk-actions">
+                        <button class="btn-icon" onclick="edit${jenis}('${id}')"><i class="fas fa-pen"></i> Edit</button>
+                        <details class="mn">
+                            <summary aria-label="Pilihan lain"><i class="fas fa-ellipsis-h"></i></summary>
+                            <div class="mn-isi">
+                                <button onclick="move${jenis}Up('${id}')"><i class="fas fa-arrow-up"></i> Naikkan</button>
+                                <button onclick="move${jenis}Down('${id}')"><i class="fas fa-arrow-down"></i> Turunkan</button>
+                                <button onclick="unduhSheetMeta('${id}')"><i class="fas fa-file-download"></i> Unduh sheet Meta</button>
+                                <button class="bahaya" onclick="hapus${jenis}('${id}')"><i class="fas fa-trash"></i> Hapus</button>
+                            </div>
+                        </details>
+                    </div>`;
 function renderProduk() {
     const list = document.getElementById('produkList');
     const sortedProduk = [...allProduk].sort((a, b) => (b.order || 0) - (a.order || 0));
@@ -767,16 +799,10 @@ function renderProduk() {
             <div class="produk-card">
                 <img src="${p.thumbnail || ''}" loading="lazy" alt="" onerror="this.style.visibility='hidden'">
                 <div class="produk-info">
-                    <div class="produk-badge badge-${p.badge}">${p.status || p.badge}</div>
+                    <div class="produk-badge badge-${p.badge}">${esc(teksBadge(p))}</div>
                     <div class="produk-name">${p.nama}</div>
                     <div class="produk-price">Rp${Number(String(p.harga).replace(/\D/g,'')).toLocaleString('id-ID')}</div>
-                    <div class="produk-actions">
-                        <div class="btn-icon" title="Naikkan" onclick="moveProdukUp('${p.id}')">↑</div>
-                        <div class="btn-icon" title="Turunkan" onclick="moveProdukDown('${p.id}')">↓</div>
-                        <div class="btn-icon" title="Edit" onclick="editProduk('${p.id}')"><i class="fas fa-pen"></i></div>
-                        <div class="btn-icon del" title="Hapus" onclick="hapusProduk('${p.id}')"><i class="fas fa-trash"></i></div>
-                        <div class="btn-icon btn-sheet" title="Unduh sheet Meta" onclick="unduhSheetMeta('${p.id}')"><i class="fas fa-file-download"></i> Sheet Meta</div>
-                    </div>
+                    ${aksiKartu(p.id, 'Produk')}
                 </div>
             </div>`).join('')}
         </div>`;
@@ -788,7 +814,7 @@ function renderProduk() {
 window.unduhSheetMeta = (id) => {
     const semua = [...allProduk, ...allAks.map(a => ({ ...a, acc: true }))];
     const pilih = id ? semua.filter(p => p.id === id) : semua.filter(p => (p.badge === 'pre' || p.badge === 'ready') && !p.poClosed);
-    if (!pilih.length) return showToast('TIDAK ADA PRODUK AKTIF', true);
+    if (!pilih.length) return showToast('Tidak ada produk aktif', true);
     const stok = Object.fromEntries(Object.values(stokDocs).map(d => [d.id, Number(d.qty) || 0]));
     const baris = [], gagal = [];
     for (const p of pilih) { const h = barisProduk(p, stok); baris.push(...h.baris); if (h.masalah.length) gagal.push(`${p.nama || 'Tanpa nama'}: ${h.masalah.join(', ')}`); }
@@ -799,12 +825,12 @@ window.unduhSheetMeta = (id) => {
     a.download = `katalog-meta-${id ? baris[0].link.split('/').pop() : 'semua'}.csv`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    showToast(`SHEET META: ${baris.length} VARIAN ✓`);
+    showToast(`Sheet Meta: ${baris.length} varian ✓`);
 };
 
 window.openModalProduk = () => {
     editingProdukId = null;
-    document.getElementById('modalProdukTitle').innerText = 'TAMBAH PRODUK';
+    document.getElementById('modalProdukTitle').innerText = 'Tambah produk';
     document.getElementById('pNama').value = '';
     document.getElementById('pHarga').value = '';
     document.getElementById('pBadge').value = 'pre';
@@ -837,7 +863,7 @@ window.editProduk = (id) => {
     const p = allProduk.find(x => x.id === id);
     if (!p) return;
     editingProdukId = id;
-    document.getElementById('modalProdukTitle').innerText = 'EDIT PRODUK';
+    document.getElementById('modalProdukTitle').innerText = 'Edit produk';
     document.getElementById('pNama').value = p.nama || '';
     document.getElementById('pHarga').value = p.harga || '';
     document.getElementById('pBadge').value = p.badge || 'pre';
@@ -902,11 +928,11 @@ window.saveProdukData = async () => {
     const tambahan = bacaTambahan();
     if (tambahan === null) return showToast('TAMBAHAN: isi nama DAN harga, atau hapus barisnya', true);
     if (document.getElementById('pBadge').value === 'pre' && !bersihkanPrefix(document.getElementById('pKode').value)) {
-        return showToast('KODE AWAL ID ORDER WAJIB DIISI UNTUK PRE ORDER', true);
+        return showToast('Kode awal ID order wajib diisi untuk Pre Order', true);
     }
     const btn = document.getElementById('btnSaveProduk');
     btn.disabled = true;
-    btn.innerText = 'MENYIMPAN...';
+    btn.innerText = 'Menyimpan...';
 
     try {
         let thumbnailURL = editingProdukId ? (allProduk.find(x => x.id === editingProdukId)?.thumbnail || '') : '';
@@ -950,20 +976,20 @@ window.saveProdukData = async () => {
 
         if (editingProdukId) {
             await updateProduk(editingProdukId, data);
-            showToast('PRODUK DIUPDATE ✓');
+            showToast('Produk diupdate ✓');
         } else {
             await saveProduk(data);
-            showToast('PRODUK DITAMBAHKAN ✓');
+            showToast('Produk ditambahkan ✓');
         }
 
         closeModalProduk();
         await loadProduk();
     } catch (err) {
         console.error(err);
-        showToast('GAGAL SIMPAN!', true);
+        showToast('Gagal simpan!', true);
     }
     btn.disabled = false;
-    btn.innerText = 'SIMPAN';
+    btn.innerText = 'Simpan';
 };
 
 window.hapusProduk = async (id) => {
@@ -971,7 +997,7 @@ window.hapusProduk = async (id) => {
     await deleteProduk(id);
     allProduk = allProduk.filter(p => p.id !== id);
     renderProduk();
-    showToast('PRODUK DIHAPUS');
+    showToast('Produk dihapus');
 };
 
 window.moveProdukUp = async (id) => {
@@ -1009,7 +1035,7 @@ async function loadAksesoris() {
     catch (e) {
         console.error('Gagal baca aksesoris', e);
         allAks = [];
-        showToast('AKSESORIS GAGAL DIMUAT: ' + errMsg(e) + ' (sudah publish firestore.rules terbaru?)', true);
+        showToast('Aksesoris gagal dimuat: ' + errMsg(e) + ' (sudah publish firestore.rules terbaru?)', true);
     }
     renderAksesoris(); renderPoAdmin(); renderStokAks(); renderTL();
 }
@@ -1018,7 +1044,7 @@ function chipStokAks(p) {
     const d = stokAksDoc(p.id);
     if (!d) return '<div class="stok-chip off" style="margin-top:6px">Stok belum dibatasi</div>';
     const q = Number(d.qty) || 0;
-    return q <= 0 ? '<div class="stok-chip habis" style="margin-top:6px">HABIS</div>' : `<div class="stok-chip ${q <= STOK_TIPIS ? 'tipis' : 'ok'}" style="margin-top:6px">Stok ${q}</div>`;
+    return q <= 0 ? '<div class="stok-chip habis" style="margin-top:6px">Habis</div>' : `<div class="stok-chip ${q <= STOK_TIPIS ? 'tipis' : 'ok'}" style="margin-top:6px">Stok ${q}</div>`;
 }
 function renderAksesoris() {
     const list = document.getElementById('aksesorisList');
@@ -1031,18 +1057,12 @@ function renderAksesoris() {
             <div class="produk-card">
                 <img src="${esc(p.thumbnail || '')}" loading="lazy" alt="" onerror="this.style.visibility='hidden'">
                 <div class="produk-info">
-                    <div class="produk-badge badge-${esc(p.badge)}">${esc(p.status || p.badge)}</div>
+                    <div class="produk-badge badge-${esc(p.badge)}">${esc(teksBadge(p))}</div>
                     <div class="produk-name">${esc(p.nama)}</div>
                     <div class="produk-price">Rp${Number(String(p.harga).replace(/\D/g, '')).toLocaleString('id-ID')}</div>
-                    ${p.besar ? '<div class="stok-chip off" style="margin-top:6px">BESAR · tembok</div>' : ''}
+                    ${p.besar ? '<div class="stok-chip off" style="margin-top:6px">Besar di tembok</div>' : ''}
                     ${chipStokAks(p)}
-                    <div class="produk-actions">
-                        <div class="btn-icon" title="Naikkan" onclick="moveAksesorisUp('${p.id}')">↑</div>
-                        <div class="btn-icon" title="Turunkan" onclick="moveAksesorisDown('${p.id}')">↓</div>
-                        <div class="btn-icon" title="Edit" onclick="editAksesoris('${p.id}')"><i class="fas fa-pen"></i></div>
-                        <div class="btn-icon del" title="Hapus" onclick="hapusAksesoris('${p.id}')"><i class="fas fa-trash"></i></div>
-                        <div class="btn-icon btn-sheet" title="Unduh sheet Meta" onclick="unduhSheetMeta('${p.id}')"><i class="fas fa-file-download"></i> Sheet Meta</div>
-                    </div>
+                    ${aksiKartu(p.id, 'Aksesoris')}
                 </div>
             </div>`).join('')}
         </div>`;
@@ -1053,7 +1073,7 @@ window.toggleAksesorisForm = () => {
     const kode = bersihkanPrefix(document.getElementById('akKode').value) || 'FVCK';
     document.getElementById('akKodeContoh').innerText = kode;
     const badge = document.getElementById('akBadge').value;
-    document.querySelector('#akKodeWrap label').innerText = badge === 'pre' ? 'KODE AWAL ID ORDER (WAJIB)' : 'KODE AWAL ID ORDER';
+    document.querySelector('#akKodeWrap label').innerText = badge === 'pre' ? 'Kode awal ID order (wajib)' : 'Kode awal ID order';
     document.getElementById('akStokWrap').style.display = badge === 'ready' ? '' : 'none';
 };
 window.addEventListener('DOMContentLoaded', () => {
@@ -1075,7 +1095,7 @@ function aksResetFoto(details = [], thumb = '', desain = '') {
 }
 window.openModalAksesoris = () => {
     editingAksId = null; akStokAwal = null;
-    document.getElementById('modalAksesorisTitle').innerText = 'TAMBAH AKSESORIS';
+    document.getElementById('modalAksesorisTitle').innerText = 'Tambah aksesoris';
     document.getElementById('akNama').value = '';
     document.getElementById('akHarga').value = '';
     document.getElementById('akBadge').value = 'pre';
@@ -1096,7 +1116,7 @@ window.editAksesoris = (id) => {
     const p = allAks.find(x => x.id === id);
     if (!p) return;
     editingAksId = id;
-    document.getElementById('modalAksesorisTitle').innerText = 'EDIT AKSESORIS';
+    document.getElementById('modalAksesorisTitle').innerText = 'Edit aksesoris';
     document.getElementById('akNama').value = p.nama || '';
     document.getElementById('akHarga').value = p.harga || '';
     document.getElementById('akBadge').value = p.badge || 'pre';
@@ -1118,19 +1138,19 @@ window.editAksesoris = (id) => {
 window.saveAksesorisData = async () => {
     const badge = document.getElementById('akBadge').value;
     const nama = document.getElementById('akNama').value.trim();
-    if (!nama) return showToast('NAMA AKSESORIS WAJIB DIISI', true);
+    if (!nama) return showToast('Nama aksesoris wajib diisi', true);
     if (badge === 'pre' && !bersihkanPrefix(document.getElementById('akKode').value)) {
-        return showToast('KODE AWAL ID ORDER WAJIB DIISI UNTUK PRE ORDER', true);
+        return showToast('Kode awal ID order wajib diisi untuk Pre Order', true);
     }
     // stok (hanya relevan untuk READY). '' = tidak dibatasi
     let stokBaru; // undefined = jangan sentuh
     if (badge === 'ready') {
         const v = document.getElementById('akStok').value.trim();
         if (v === '') stokBaru = null;
-        else { const n = Number(v); if (!Number.isInteger(n) || n < 0) return showToast('STOK HARUS ANGKA BULAT ≥ 0', true); stokBaru = n; }
+        else { const n = Number(v); if (!Number.isInteger(n) || n < 0) return showToast('Stok harus angka bulat ≥ 0', true); stokBaru = n; }
     }
     const btn = document.getElementById('btnSaveAksesoris');
-    btn.disabled = true; btn.innerText = 'MENYIMPAN...';
+    btn.disabled = true; btn.innerText = 'Menyimpan...';
     try {
         const lama = editingAksId ? allAks.find(x => x.id === editingAksId) : null;
         let thumbnailURL = lama?.thumbnail || '';
@@ -1172,16 +1192,16 @@ window.saveAksesorisData = async () => {
         // stok: hanya ditulis kalau angkanya memang diubah di form ini
         if (stokBaru !== undefined && (!editingAksId || stokBaru !== akStokAwal)) {
             try { await adminSimpanStokAks(id, stokBaru); }
-            catch (e) { console.error(e); showToast('AKSESORIS TERSIMPAN, STOK GAGAL: ' + errMsg(e), true); }
+            catch (e) { console.error(e); showToast('Aksesoris tersimpan, stok gagal: ' + errMsg(e), true); }
         }
-        showToast(editingAksId ? 'AKSESORIS DIUPDATE ✓' : 'AKSESORIS DITAMBAHKAN ✓');
+        showToast(editingAksId ? 'Aksesoris diupdate ✓' : 'Aksesoris ditambahkan ✓');
         closeModalAksesoris();
         await loadAksesoris();
     } catch (err) {
         console.error(err);
-        showToast('GAGAL SIMPAN: ' + errMsg(err), true);
+        showToast('Gagal simpan: ' + errMsg(err), true);
     }
-    btn.disabled = false; btn.innerText = 'SIMPAN';
+    btn.disabled = false; btn.innerText = 'Simpan';
 };
 
 window.hapusAksesoris = async (id) => {
@@ -1190,8 +1210,8 @@ window.hapusAksesoris = async (id) => {
         await deleteAksesoris(id);
         allAks = allAks.filter(p => p.id !== id);
         renderAksesoris(); renderPoAdmin(); renderStokAks();
-        showToast('AKSESORIS DIHAPUS');
-    } catch (e) { console.error(e); showToast('GAGAL HAPUS: ' + errMsg(e), true); }
+        showToast('Aksesoris dihapus');
+    } catch (e) { console.error(e); showToast('Gagal hapus: ' + errMsg(e), true); }
 };
 async function geserAksesoris(id, arah) {
     const sorted = [...allAks].sort((a, b) => (b.order || 0) - (a.order || 0));
@@ -1201,7 +1221,7 @@ async function geserAksesoris(id, arah) {
     try {
         await updateAksesoris(a.id, { order: b.order }); await updateAksesoris(b.id, { order: a.order });
         await loadAksesoris();
-    } catch (e) { console.error(e); showToast('GAGAL: ' + errMsg(e), true); }
+    } catch (e) { console.error(e); showToast('Gagal: ' + errMsg(e), true); }
 }
 window.moveAksesorisUp = id => geserAksesoris(id, -1);
 window.moveAksesorisDown = id => geserAksesoris(id, 1);
@@ -1211,19 +1231,19 @@ function stokAksCardHTML(p) {
     const d = stokAksDoc(p.id);
     const q = d ? Number(d.qty) || 0 : null;
     const chip = q === null ? `<span class="stok-chip off">Belum dibatasi</span>`
-        : q <= 0 ? `<span class="stok-chip habis">HABIS</span>` : `<span class="stok-chip ${q <= STOK_TIPIS ? 'tipis' : 'ok'}">Sisa ${q} pcs</span>`;
+        : q <= 0 ? `<span class="stok-chip habis">Habis</span>` : `<span class="stok-chip ${q <= STOK_TIPIS ? 'tipis' : 'ok'}">Sisa ${q} pcs</span>`;
     const cls = q === null ? '' : q <= 0 ? 'habis' : q <= STOK_TIPIS ? 'tipis' : '';
     return `
         <div class="stok-head">
             <img src="${esc(p.thumbnail || '')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
             <div style="min-width:0;flex:1">
                 <div class="produk-name">${esc(p.nama)}</div>
-                <div class="stok-meta"><span class="produk-badge badge-${esc(p.badge)}">${esc(p.status || p.badge)}</span> ${chip}</div>
+                <div class="stok-meta"><span class="produk-badge badge-${esc(p.badge)}">${esc(teksBadge(p))}</span> ${chip}</div>
             </div>
         </div>
         <div class="stok-aks-row">
             <input class="stok-in ${cls}" type="number" inputmode="numeric" min="0" step="1" placeholder="–" value="${q === null ? '' : q}" oninput="stokAksInput('${p.id}')">
-            <small>Kosong = tidak dibatasi · 0 = habis.</small>
+            <small>Kosong = tidak dibatasi, 0 = habis.</small>
             <span class="stok-dirty" id="stokaks-dirty-${p.id}" style="display:none">belum disimpan</span>
             <button class="btn-sm btn-approve" onclick="simpanStokAks('${p.id}')"><i class="fas fa-save"></i> Simpan stok</button>
         </div>`;
@@ -1259,14 +1279,14 @@ window.simpanStokAks = async (pid) => {
     if (!card) return;
     const v = card.querySelector('.stok-in').value.trim();
     let qty = null;
-    if (v !== '') { const n = Number(v); if (!Number.isInteger(n) || n < 0) return showToast('STOK HARUS ANGKA BULAT ≥ 0', true); qty = n; }
+    if (v !== '') { const n = Number(v); if (!Number.isInteger(n) || n < 0) return showToast('Stok harus angka bulat ≥ 0', true); qty = n; }
     const btn = card.querySelector('.btn-approve'); if (btn) btn.disabled = true;
     try {
         await adminSimpanStokAks(pid, qty);
         delete stokAksDirty[pid];
         renderStokAks(); renderAksesoris();      // segarkan kartu (snapshot lokal sudah datang saat kartu masih ditandai "belum disimpan")
-        showToast('STOK AKSESORIS DISIMPAN ✓');
-    } catch (e) { console.error(e); showToast('GAGAL SIMPAN STOK: ' + errMsg(e), true); }
+        showToast('Stok aksesoris disimpan ✓');
+    } catch (e) { console.error(e); showToast('Gagal simpan stok: ' + errMsg(e), true); }
     if (btn) btn.disabled = false;
 };
 
@@ -1299,7 +1319,7 @@ window.uploadGaleriFoto = async (input) => {
     let success = 0;
 
     for (let i = 0; i < files.length; i++) {
-        text.innerText = `MENGUPLOAD FOTO ${i + 1} / ${files.length}`;
+        text.innerText = `Mengupload foto ${i + 1} / ${files.length}`;
         const file = files[i];
         const url = await uploadGambar(file, 'galeri');
         if (url) { await saveGaleri(url); success++; }
@@ -1307,14 +1327,15 @@ window.uploadGaleriFoto = async (input) => {
     overlay.style.display = 'none';
     await loadGaleri();
     input.value = '';
-    showToast(success + ' FOTO BERHASIL ✓');
+    showToast(success + ' foto berhasil diunggah ✓');
 };
 
 window.hapusGaleri = async (id) => {
+    if (!confirm('Hapus foto ini dari galeri?')) return;
     await deleteGaleri(id);
     allGaleri = allGaleri.filter(g => g.id !== id);
     renderGaleri();
-    showToast('FOTO DIHAPUS');
+    showToast('Foto dihapus');
 };
 
 window.moveGaleriUp = async (id) => {
@@ -1377,7 +1398,7 @@ function renderBanners() {
 
 window.openModalBanner = () => {
     editingBannerId = null;
-    document.getElementById('modalBannerTitle').innerText = 'TAMBAH BANNER';
+    document.getElementById('modalBannerTitle').innerText = 'Tambah banner';
     document.getElementById('bTitle').value = '';
     document.getElementById('bSub').value = '';
     document.getElementById('bLink').value = '';
@@ -1392,7 +1413,7 @@ window.editBanner = (id) => {
     const b = allBanners.find(x => x.id === id);
     if (!b) return;
     editingBannerId = id;
-    document.getElementById('modalBannerTitle').innerText = 'EDIT BANNER';
+    document.getElementById('modalBannerTitle').innerText = 'Edit banner';
     document.getElementById('bTitle').value = b.title || '';
     document.getElementById('bSub').value = b.subtitle || '';
     document.getElementById('bLink').value = b.link || '';
@@ -1405,7 +1426,7 @@ window.editBanner = (id) => {
 
 window.saveBannerData = async () => {
     const btn = document.getElementById('btnSaveBanner');
-    btn.disabled = true; btn.innerText = 'MENYIMPAN...';
+    btn.disabled = true; btn.innerText = 'Menyimpan...';
     try {
         let imageURL = editingBannerId ? (allBanners.find(x => x.id === editingBannerId)?.image || '') : '';
         const file = document.getElementById('inputBanner').files[0];
@@ -1423,16 +1444,16 @@ window.saveBannerData = async () => {
         if (editingBannerId) await updateBanner(editingBannerId, data);
         else await saveBanner(data);
 
-        showToast('BANNER DISIMPAN ✓');
+        showToast('Banner disimpan ✓');
         closeModalBanner();
-    } catch (err) { showToast('GAGAL SIMPAN!', true); }
-    btn.disabled = false; btn.innerText = 'SIMPAN';
+    } catch (err) { showToast('Gagal simpan!', true); }
+    btn.disabled = false; btn.innerText = 'Simpan';
 };
 
 window.hapusBanner = async (id) => {
     if (!confirm('Hapus banner ini?')) return;
     await deleteBanner(id);
-    showToast('BANNER DIHAPUS');
+    showToast('Banner dihapus');
 };
 
 window.moveBannerUp = async (id, index) => {
@@ -1460,16 +1481,16 @@ window.closeModalBannerText = () => { document.getElementById('modalBannerText')
 
 window.saveBannerTextData = async () => {
     const btn = document.getElementById('btnSaveBannerText');
-    btn.disabled = true; btn.innerText = 'MENYIMPAN...';
+    btn.disabled = true; btn.innerText = 'Menyimpan...';
     try {
         await saveBannerText({
             topText: document.getElementById('bTextTop').value,
             bottomText: document.getElementById('bTextBottom').value
         });
-        showToast('TEKS BANNER DISIMPAN ✓');
+        showToast('Teks banner disimpan ✓');
         closeModalBannerText();
-    } catch(err) { showToast('GAGAL SIMPAN!', true); }
-    btn.disabled = false; btn.innerText = 'SIMPAN';
+    } catch(err) { showToast('Gagal simpan!', true); }
+    btn.disabled = false; btn.innerText = 'Simpan';
 };
 
 
@@ -1497,7 +1518,7 @@ window.openModalPayment = async () => {
 window.closeModalPayment = () => $('modalPayment').classList.remove('show');
 window.gantiModePay = (keep) => {
     const m = $('payDpMode').value;
-    $('payDpLabel').innerText = m === 'percent' ? 'PERSEN (%)' : 'NOMINAL (Rp)';
+    $('payDpLabel').innerText = m === 'percent' ? 'Persen (%)' : 'Nominal (Rp)';
     $('payDpValue').placeholder = m === 'percent' ? 'mis. 35' : 'mis. 70.000';
     if (keep !== true) $('payDpValue').value = '';
     window.updatePayPreview();
@@ -1515,16 +1536,16 @@ window.updatePayPreview = (typing) => {
 };
 window.savePaymentData = async () => {
     const m = $('payDpMode').value, v = bacaPayVal();
-    if (m === 'percent' && !(v > 0 && v < 100)) return showToast('PERSEN HARUS ANTARA 1 - 99', true);
-    if (m === 'nominal' && v < 1000) return showToast('NOMINAL MINIMAL Rp1.000', true);
+    if (m === 'percent' && !(v > 0 && v < 100)) return showToast('Persen harus antara 1 - 99', true);
+    if (m === 'nominal' && v < 1000) return showToast('Nominal minimal Rp1.000', true);
     const btn = $('btnSavePayment');
-    btn.disabled = true; btn.innerText = 'MENYIMPAN...';
+    btn.disabled = true; btn.innerText = 'Menyimpan...';
     try {
         await savePaymentSettings({ dpMode: m, dpValue: v });
-        showToast('MINIMAL DP DISIMPAN ✓');
+        showToast('Minimal DP disimpan ✓');
         closeModalPayment();
-    } catch (e) { console.error(e); showToast('GAGAL SIMPAN: ' + errMsg(e), true); }
-    btn.disabled = false; btn.innerText = 'SIMPAN';
+    } catch (e) { console.error(e); showToast('Gagal simpan: ' + errMsg(e), true); }
+    btn.disabled = false; btn.innerText = 'Simpan';
 };
 
 // ===== VOUCHER =====
@@ -1544,7 +1565,7 @@ function renderVouchers() {
     list.innerHTML = `<div class="produk-grid">` + allVouchers.map(v => {
         const isHabis = Number(v.kuota) <= 0;
         const badgeClass = isHabis ? 'badge-sold' : 'badge-pre';
-        const badgeText = isHabis ? 'HABIS' : `KUOTA: ${v.kuota}`;
+        const badgeText = isHabis ? 'Kuota habis' : `Kuota: ${v.kuota}`;
         let deskripsi = "Gratis Ongkir";
         if(v.tipe === 'nominal') deskripsi = `Diskon Rp${Number(v.nilai).toLocaleString('id-ID')}`;
         if(v.tipe === 'persen') deskripsi = `Diskon ${v.nilai}%`;
@@ -1586,7 +1607,7 @@ window.saveVoucherData = async () => {
     const kuota = document.getElementById('vKuota').value;
     const minQty = Math.max(0, Math.floor(Number(document.getElementById('vMinQty').value)) || 0);
 
-    if(!kode || !kuota || (tipe !== 'free_ongkir' && !nilai)) return showToast('LENGKAPI DATA!', true);
+    if(!kode || !kuota || (tipe !== 'free_ongkir' && !nilai)) return showToast('Lengkapi data!', true);
 
     const btn = document.getElementById('btnSaveVoucher');
     btn.disabled = true; btn.innerText = "MENYIMPAN...";
@@ -1644,7 +1665,7 @@ async function loadCustomersList() {
             renderCustomers();
         },
         (err) => {
-            showToast('GAGAL AMBIL DATA MEMBER: ' + (err.code || err.message || 'unknown'), true);
+            showToast('Gagal ambil data member: ' + (err.code || err.message || 'unknown'), true);
             const errMsg = `<div class="empty"><i class="fas fa-triangle-exclamation"></i><p>Gagal memuat data<br>(${err.code || 'error'})</p></div>`;
             const memberList = document.getElementById('memberList');
             const pembeliList = document.getElementById('pembeliList');
@@ -1782,15 +1803,16 @@ window.toggleCustDetail = (safeId) => {
 
 window.confirmDeleteCustomer = async (tab, email) => {
     const key = email.toLowerCase();
+    if (!confirm(`Hapus data member ${email}? (tidak bisa dibatalkan)`)) return;
     const target = allCustomers.find(c => (c.email || '').toLowerCase() === key);
     try {
         if (target) await deleteCustomer(target.id);
         allCustomers = allCustomers.filter(c => (c.email || '').toLowerCase() !== key);
         renderCustomers();
-        showToast('DATA MEMBER DIHAPUS');
+        showToast('Data member dihapus');
     } catch (e) {
         console.error(e);
-        showToast('GAGAL HAPUS', true);
+        showToast('Gagal hapus', true);
     }
 };
 
@@ -1830,14 +1852,14 @@ window.dpMinUI = (pre) => {
     v.style.display = mode ? '' : 'none';
     v.placeholder = mode === 'percent' ? 'Isi persen, mis. 30 (artinya 30%)' : 'Isi rupiah, mis. 70000';
     const t = document.getElementById(pre + 'DPHint');
-    if (t) t.textContent = mode ? '' : 'Kosong = ikut pengaturan Minimal DP umum (tab Order).';
+    if (t) t.textContent = mode ? '' : 'Kosong = ikut pengaturan umum (Order, tombol ..., Atur minimal DP).';
 };
 window.toggleKodeProduk = () => {
     dpMinUI('p');
     const v = bersihkanPrefix(document.getElementById('pKode').value) || 'FVCK';
     document.getElementById('pKodeContoh').innerText = v;
     const pre = document.getElementById('pBadge').value === 'pre';
-    document.querySelector('#pKodeWrap label').innerText = pre ? 'KODE AWAL ID ORDER (WAJIB)' : 'KODE AWAL ID ORDER';
+    document.querySelector('#pKodeWrap label').innerText = pre ? 'Kode awal ID order (wajib)' : 'Kode awal ID order';
 };
 window.addEventListener('DOMContentLoaded', () => {
     const k = document.getElementById('pKode');
@@ -1894,21 +1916,22 @@ window.renderPoAdmin = (force) => {
                         <span class="chip ready">${lunasN} lunas</span>
                     </div>
                 </div>
-                <div class="status-badge ${closed ? 's-rejected' : 's-approved'}">${closed ? 'PO SELESAI' : 'BERJALAN'}</div>
+                <div class="status-badge ${closed ? 's-rejected' : 's-approved'}">${closed ? 'PO selesai' : 'Berjalan'}</div>
             </div>
             <div class="oc-section">
-            <div class="oc-sec-title">Update artikel <span style="text-transform:none;letter-spacing:0;font-weight:500">· tampil di Pantau semua order artikel ini</span></div>
+            <div class="oc-sec-title">Kabar untuk pembeli</div>
             <div id="poU-${p.id}"></div>
             <div class="oc-row" style="margin-top:12px">
                 <input type="text" class="oc-input" style="flex:1;min-width:200px;width:auto" id="poIn-${p.id}" maxlength="500" placeholder="mis. Kaos dikirim" onkeydown="if(event.key==='Enter'){tambahUpdatePo('${p.id}')}">
-                <button type="button" onclick="tambahUpdatePo('${p.id}')" class="btn-sm btn-approve" style="flex:none"><i class="fas fa-plus"></i> Tambah update</button>
+                <button type="button" onclick="tambahUpdatePo('${p.id}')" class="btn-sm btn-approve" style="flex:none"><i class="fas fa-plus"></i> Kirim kabar</button>
             </div>
-            <div class="oc-hint">Tanggal &amp; jam otomatis. Hanya muncul di order yang dibuat sebelum update ini.</div>
+            <div class="oc-hint">Tanggal dan jam otomatis. Tidak tampil di order yang masuk setelahnya.</div>
             </div>
             <div class="oc-section">
             ${closed
                 ? `<button onclick="tutupPo('${p.id}', false)" class="btn-sm btn-bukti btn-block"><i class="fas fa-undo"></i> Batalkan "PO selesai"</button>`
-                : `<button onclick="tutupPo('${p.id}', true)" class="btn-sm btn-approve btn-block"><i class="fas fa-flag-checkered"></i> Selesaikan artikel Pre Order</button>`}
+                : `<button onclick="tutupPo('${p.id}', true)" class="btn-sm btn-approve btn-block"><i class="fas fa-flag-checkered"></i> Tandai Pre Order selesai</button>
+                   <div class="oc-hint">Hanya menambah keterangan. Produk masih bisa dibeli sampai statusnya Sold Out.</div>`}
             </div>
         </div>`;
     }).join('');
@@ -1931,20 +1954,20 @@ function renderPoUpdBox(pid) {
             </div>
             ${auto ? '' : `<button class="icon-del" onclick="hapusUpdatePo('${pid}','${esc(e.id)}')" title="Hapus update"><i class="fas fa-trash"></i></button>`}
         </div>`;
-    }).join('') : '<div class="oc-hint" style="margin:0">Belum ada update artikel.</div>';
+    }).join('') : '<div class="oc-hint" style="margin:0">Belum ada kabar.</div>';
 }
 window.tambahUpdatePo = async (pid) => {
     const inp = document.getElementById('poIn-' + pid);
     if (!inp) return;
     const t = inp.value.trim();
-    if (!t) { showToast('KETIK KETERANGAN DULU!', true); inp.focus(); return; }
-    try { await adminTambahUpdatePo(pid, t); inp.value = ''; showToast('UPDATE ARTIKEL DITAMBAHKAN ✓'); }
-    catch (e) { console.error(e); showToast('GAGAL: ' + errMsg(e), true); }
+    if (!t) { showToast('Ketik keterangan dulu!', true); inp.focus(); return; }
+    try { await adminTambahUpdatePo(pid, t); inp.value = ''; showToast('Kabar terkirim ✓'); }
+    catch (e) { console.error(e); showToast('Gagal: ' + errMsg(e), true); }
 };
 window.hapusUpdatePo = async (pid, id) => {
-    if (!confirm('Hapus update artikel ini? (hilang dari timeline semua order artikel ini)')) return;
-    try { await adminHapusUpdatePo(pid, id); showToast('UPDATE DIHAPUS'); }
-    catch (e) { console.error(e); showToast('GAGAL: ' + errMsg(e), true); }
+    if (!confirm('Hapus kabar ini? (hilang dari Pantau Pesanan semua pembeli artikel ini)')) return;
+    try { await adminHapusUpdatePo(pid, id); showToast('Kabar dihapus'); }
+    catch (e) { console.error(e); showToast('Gagal: ' + errMsg(e), true); }
 };
 window.tutupPo = async (pid, closed) => {
     const p = allProduk.find(x => x.id === pid) || allAks.find(x => x.id === pid);
@@ -1959,10 +1982,10 @@ window.tutupPo = async (pid, closed) => {
         if (isAks) allAks = allAks.map(x => x.id === pid ? { ...x, poClosed: closed } : x);
         else allProduk = allProduk.map(x => x.id === pid ? { ...x, poClosed: closed } : x);
         renderPoAdmin(true);
-        showToast(closed ? 'PO DITANDAI SELESAI ✓' : 'TANDA PO SELESAI DIBATALKAN');
+        showToast(closed ? 'PO ditandai selesai ✓' : 'Tanda PO selesai dibatalkan');
     } catch (e) {
         console.error(e);
-        showToast('GAGAL: ' + errMsg(e), true);
+        showToast('Gagal: ' + errMsg(e), true);
     }
 };
 
@@ -1970,7 +1993,7 @@ window.tutupPo = async (pid, closed) => {
 // Memakai data allOrders/allProduk yang sama dengan tab ORDER. Penulisan: statusKirim (field baru, hanya admin lewat rules orders update)
 // dan resi lewat adminSimpanResi() yang sudah ada (order + Pantau/Cek Resi).
 // Dimuat dengan import() dinamis: bila file ini gagal dimuat, fitur admin lama tetap berjalan normal.
-import('./web-admin-kirim.js?v=20261227').then(({ initRekapKirim }) => {
+import('./web-admin-kirim.js?v=20261230').then(({ initRekapKirim }) => {
     rk = initRekapKirim({
         getOrders: () => allOrders,
         getProduk: () => allProduk,
@@ -2023,7 +2046,7 @@ function renderTL() {
             <div class="tl-no">${i + 1}</div>
             <img src="${esc(p.thumbnail || '')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
             <div class="produk-info">
-                <div class="produk-badge badge-${badge}">${esc(p.status || p.badge || '')}</div>
+                <div class="produk-badge badge-${badge}">${esc(teksBadge(p))}</div>
                 <div class="produk-name">${esc(p.nama)}</div>
                 <div class="tl-tipe">${p._t}${isBaru ? ' · baru (di atas)' : ''}</div>
                 <div class="produk-actions">
@@ -2044,16 +2067,16 @@ window.tlMove = (id, dir) => {
     tlDraft[tlSec] = ids; renderTL();
 };
 window.simpanTL = async () => {
-    if (!Object.keys(tlDraft).length) return showToast('BELUM ADA PERUBAHAN');
-    const btn = document.getElementById('btnSimpanTL'); btn.disabled = true; btn.innerText = 'MENYIMPAN...';
+    if (!Object.keys(tlDraft).length) return showToast('Belum ada perubahan');
+    const btn = document.getElementById('btnSimpanTL'); btn.disabled = true; btn.innerText = 'Menyimpan...';
     try {
         const data = {}; Object.keys(TL_SEC).forEach(k => { if (Array.isArray(tlStored[k])) data[k] = tlStored[k]; });
         Object.assign(data, tlDraft);
         await saveTataLetak(data);
         tlStored = data; tlDraft = {}; renderTL();
-        showToast('TATA LETAK TERSIMPAN ✓');
-    } catch (e) { console.error(e); showToast('GAGAL SIMPAN: ' + errMsg(e), true); }
-    btn.disabled = false; btn.innerText = 'SIMPAN URUTAN';
+        showToast('Tata letak tersimpan ✓');
+    } catch (e) { console.error(e); showToast('Gagal simpan: ' + errMsg(e), true); }
+    btn.disabled = false; btn.innerText = 'Simpan urutan';
 };
 window.resetTL = async () => {
     if (!confirm('Kembalikan halaman "' + TL_SEC[tlSec] + '" ke urutan bawaan (terbaru di atas)?')) return;
@@ -2061,6 +2084,6 @@ window.resetTL = async () => {
         const data = {}; Object.keys(TL_SEC).forEach(k => { if (Array.isArray(tlStored[k])) data[k] = tlStored[k]; });
         data[tlSec] = []; delete tlDraft[tlSec];
         await saveTataLetak(data); tlStored = data; renderTL();
-        showToast('URUTAN DIRESET ✓');
-    } catch (e) { console.error(e); showToast('GAGAL RESET: ' + errMsg(e), true); }
+        showToast('Urutan direset ✓');
+    } catch (e) { console.error(e); showToast('Gagal reset: ' + errMsg(e), true); }
 };

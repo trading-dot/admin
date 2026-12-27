@@ -48,8 +48,10 @@ const PAID = ["dp", "lunas", "selesai", "dikirim"];
 export const isPaid = o => PAID.includes(String(o.status || "").toLowerCase());
 export function normOrder(o) {
   const items = Array.isArray(o.produk) ? o.produk : (o.produk ? [{ nama: o.produk }] : []);
-  return { id: o.id, kode: o.kodePelunasan || o.orderNo || o.id, orderNo: o.orderNo || "", nama: o.nama || "", t: toMs(o.createdAt), status: String(o.status || "pending").toLowerCase(), total: num(o.totalAkhir != null ? o.totalAkhir : o.total), sisa: num(o.sisaBayar != null ? o.sisaBayar : o.sisa), ongkir: num(o.ongkir), isPO: !!o.isPO, sumber: String(o.sumber || "").toLowerCase() === "game" ? "game" : "web", resi: o.resi || "", items: items.map(i => ({ nama: String(i.nama || i.name || ""), qty: Math.max(1, num(i.qty != null ? i.qty : (i.jumlah != null ? i.jumlah : 1))) })) };
+  return { id: o.id, kode: o.kodePelunasan || o.orderNo || o.id, orderNo: o.orderNo || "", nama: o.nama || "", t: toMs(o.createdAt), status: String(o.status || "pending").toLowerCase(), total: num(o.totalAkhir != null ? o.totalAkhir : o.total), sisa: num(o.sisaBayar != null ? o.sisaBayar : o.sisa), ongkir: num(o.ongkir), isPO: !!o.isPO, sumber: String(o.sumber || "").toLowerCase() === "game" ? "game" : "web", resi: o.resi || "", kirim: String(o.statusKirim || ""), items: items.map(i => ({ nama: String(i.nama || i.name || ""), qty: Math.max(1, num(i.qty != null ? i.qty : (i.jumlah != null ? i.jumlah : 1))) })) };
 }
+/* Lunas, belum ada resi, dan belum ditandai dikirim (rumus sama dengan perluKirim di web-admin-kirim.js) */
+export const needShip = o => o.status === "lunas" && !o.resi && o.kirim !== "dikirim";
 /* Pembeli per sumber: order berbayar dipisah antara game (sumber "game") dan web utama (tanpa penanda). */
 export function sourceSummary(orders, today) {
   const mo = monthOf(today), mk = () => ({ monthN: 0, paidN: 0, omzet: 0, unpaidN: 0 }), r = { game: mk(), web: mk() };
