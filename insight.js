@@ -1,7 +1,7 @@
 /* insight.js — panel Insight: Utama (ringkas), Ringkasan (lengkap), Pengunjung, Aktivitas Pelanggan, AI. Membaca: toko, keuangan, jurnal, kota (+ statistik pengunjung), Worker AI. */
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
-import { getFirestore, collection, getDocs, getDoc, doc, setDoc, deleteDoc, query, where, orderBy, limit, getCountFromServer } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+import { getFirestore, collection, getDocs, getDoc, doc, setDoc, deleteDoc, query, where, orderBy, limit, getCountFromServer, onSnapshot } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { STORE, JURNAL, KEU, AI_WORKER, SITES } from "./insight-config.js";
 import { CITY, cityReady } from "./kota-config.js";
 import * as C from "./insight-calc.js?v=7";
@@ -58,20 +58,22 @@ async function load() {
   const E = (n, p) => p.catch(e => { D.errs.push(n + ": " + (e.code || e.message)); return null; });
   const docs = s => s ? s.docs.map(d => ({ id: d.id, ...d.data() })) : [];
   const cnt = async q => { const r = await getCountFromServer(q); return r.data().count; };
-  const [os, ps, as, sk, tx, st, arts, posts, users, pend, appr, ca, sp, ai] = await Promise.all([
-    E("order", getDocs(collection(sDb, "orders"))), E("produk", getDocs(collection(sDb, "produk"))), E("aksesoris", getDocs(collection(sDb, "aksesoris"))), E("stok", getDocs(collection(sDb, "stok"))),
-    D.has.keu ? E("keuangan", getDocs(collection(kDb, "transaksi"))) : null,
-    D.has.city ? E("statistik", getDocs(collection(cDb, "stats"))) : null,
+  // Data yang dipakai Beranda didengarkan terus: berubah di panel lain (stok, status bayar, resi, kas) langsung ikut berubah di sini, tanpa muat ulang.
+  const L = (n, q, isi) => new Promise(ok => { let awal = true; onSnapshot(q, s => { isi(s); if (awal) { awal = false; ok(); } else segarkan(); }, e => { console.warn(n, e); if (awal) { awal = false; D.errs.push(n + ": " + (e.code || e.message)); ok(); } }); });
+  const [arts, posts, users, appr, ca, sp, ai] = await Promise.all([
     D.has.jur ? E("artikel", getDocs(collection(jDb, "articles"))) : null,
     D.has.jur ? E("diskusi", cnt(collection(jDb, "posts"))) : null, D.has.jur ? E("anggota", cnt(collection(jDb, "users"))) : null,
-    D.has.city ? E("foto", cnt(query(collection(cDb, "cityGallery"), where("status", "==", "pending")))) : null,
     D.has.city ? E("foto", cnt(query(collection(cDb, "cityGallery"), where("status", "==", "approved")))) : null,
     D.has.city ? E("kota", getDocs(collection(cDb, "cityArticles"))) : null,
     D.has.city ? E("sorotan", getDoc(doc(cDb, "cityConfig", "spotlight"))) : null,
-    aiCall("/agen").catch(() => null)
+    aiCall("/agen").catch(() => null),
+    L("order", collection(sDb, "orders"), s => { D.orders = docs(s).map(C.normOrder); }), L("produk", collection(sDb, "produk"), s => { D.produk = docs(s); }),
+    L("aksesoris", collection(sDb, "aksesoris"), s => { D.aksesoris = docs(s); }), L("stok", collection(sDb, "stok"), s => { D.stok = docs(s); }),
+    D.has.keu ? L("keuangan", collection(kDb, "transaksi"), s => { D.tx = docs(s); }) : null,
+    D.has.city ? L("statistik", collection(cDb, "stats"), s => { D.visits = C.buildVisits(docs(s)); }) : null,
+    D.has.city ? L("foto", query(collection(cDb, "cityGallery"), where("status", "==", "pending")), s => { D.city.pending = s.size; }) : null
   ]);
-  D.orders = docs(os).map(C.normOrder); D.produk = docs(ps); D.aksesoris = docs(as); D.stok = docs(sk); D.tx = docs(tx);
-  D.visits = C.buildVisits(docs(st)); D.city = { pending: pend, approved: appr, arts: docs(ca), spot: sp && sp.exists() ? sp.data() : null };
+  Object.assign(D.city, { approved: appr, arts: docs(ca), spot: sp && sp.exists() ? sp.data() : null });
   D.jur = D.has.jur ? { arts: docs(arts), posts, users } : null; D.ai = ai; D.loaded = true; render();
 }
 async function aiCall(path, body, ms = 45000) {
@@ -360,6 +362,12 @@ function render() {
   if (!D.loaded) return;
   ({ utama: vUtama, ringkasan: vRingkasan, pengunjung: vPengunjung, aktivitas: vAktivitas, ai: vAI }[t] || vUtama)();
   document.querySelectorAll("[data-go]").forEach(a => a.onclick = e => { e.preventDefault(); try { parent.location.hash = "#" + a.dataset.go; } catch { } });
+}
+/* Data berubah: gambar ulang Beranda dan Laporan Lengkap. Tab lain punya pilihan yang sedang dipakai, jadi memakai data baru saat dibuka lagi. */
+function segarkan() {
+  if (!D.loaded) return;
+  clearTimeout(segarkan.t);
+  segarkan.t = setTimeout(() => { if (["utama", "ringkasan"].includes(window.__insightTab)) render(); }, 300);
 }
 window.insightTab = t => { window.__insightTab = t; render(); };
 window.__insightTab = "utama";

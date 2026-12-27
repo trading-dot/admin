@@ -1,5 +1,5 @@
 import {
-    adminAuth, loginAdmin, logoutAdmin, getOrders, updateOrderStatus,
+    adminAuth, loginAdmin, logoutAdmin, getOrders, listenOrders, updateOrderStatus,
     getProduk, saveProduk, updateProduk, deleteProduk,
     getGaleri, saveGaleri, deleteGaleri, updateGaleri, uploadGambar,
     listenBanners, saveBanner, updateBanner, deleteBanner,
@@ -14,11 +14,11 @@ import {
     adminBackfillOrder, turunanPO, tsMillis,
     getPaymentSettings, savePaymentSettings, hitungMinDP,
     listenPoUpdates, adminTambahUpdatePo, adminHapusUpdatePo, adminBackfillPoUpdates
-} from './web-firebase.js?v=20261045';
+} from './web-firebase.js?v=20261231';
 
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 import { deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
-import { adminDb } from "./web-firebase.js?v=20261045";
+import { adminDb } from "./web-firebase.js?v=20261231";
 import { barisProduk, keCSV } from "./katalog-meta.js?v=1";
 
 let allOrders = [];
@@ -59,7 +59,8 @@ onAuthStateChanged(adminAuth, async (user) => {
         ]);
         loadCustomersList();
         autoSinkron();
-        listenPelunasan(data => { allPelunasan = data; renderOrders(); });
+        listenOrders(terimaOrder);
+        listenPelunasan(data => { allPelunasan = data; jadwalGambar(); });
         listenPoTrack(data => { allPoTrack = data; renderPoAdmin(); });
         listenTataLetak(d => { tlStored = d || {}; renderTL(); });
         listenStok(data => { stokDocs = Object.fromEntries(data.map(d => [d.id, d])); renderStok(); renderStokAks(); renderAksesoris(); });
@@ -114,11 +115,31 @@ window.switchTab = (tab) => {
 };
 
 // ===== ORDER =====
+const urutOrder = list => list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+// Order berubah di database (order baru, pembayaran masuk, HP lain): angka dan daftar langsung ikut berubah.
+// Selama ada isian yang sedang diketik atau belum disimpan, daftarnya menunggu supaya ketikan tidak hilang.
+function terimaOrder(data) {
+    if (!ordersReady) return;
+    const baru = urutOrder(data);
+    if (JSON.stringify(baru) === JSON.stringify(allOrders)) return;
+    allOrders = baru;
+    ordersError = '';
+    jadwalGambar();
+}
+const sedangMengisi = (di = '#orderList input, #rkDetailBody input') => [...document.querySelectorAll(di)].some(i => i === document.activeElement || i.value !== i.defaultValue);
+const jadwalGambar = (ms = 200) => { clearTimeout(jadwalGambar.t); jadwalGambar.t = setTimeout(gambarOrder, ms); };
+function gambarOrder() {
+    if (sedangMengisi()) { updateOrderStats(); return jadwalGambar(3000); }
+    isiFilterProduk();
+    renderOrders();
+    renderPoAdmin();
+    if (customersLoaded) renderCustomers();
+}
 async function loadOrders() {
     allOrders = await getOrders();
     ordersError = window.__ordersLoadError || '';   // diisi getOrders() bila Firebase gagal membaca
     ordersReady = true;
-    allOrders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    urutOrder(allOrders);
     isiFilterProduk();
     renderOrders();
     renderPoAdmin();
@@ -138,8 +159,10 @@ function isiFilterProduk() {
     }))];
     select.innerHTML = `<option value="semua">Semua Produk</option>`;
     produkUnik.forEach(nama => {
-        select.innerHTML += `<option value="${nama}">${nama}</option>`;
+        select.innerHTML += `<option value="${esc(nama)}">${esc(nama)}</option>`;
     });
+    select.value = currentProdukFilter;
+    if (!select.value) { currentProdukFilter = 'semua'; select.value = 'semua'; }   // produk itu sudah tidak ada di order mana pun
 }
 
 window.filterProdukOrder = (produk) => {
@@ -202,8 +225,7 @@ window.renderOrders = (force) => {
     updateOrderStats();
     const list = $('orderList');
     if (!list) return;
-    const ae = document.activeElement;
-    if (!force && ae && list.contains(ae) && ae.tagName === 'INPUT') return;   // jangan timpa yang sedang diketik
+    if (!force && sedangMengisi()) return jadwalGambar(3000);   // jangan timpa yang sedang diketik, susul nanti
 
     const filtered = orderTersaring();
     if (!filtered.length) {
@@ -635,7 +657,7 @@ function stokCardHTML(p) {
     const docs = stokDocsProduk(p.id);
     const tracked = docs.length > 0;
     const total = docs.reduce((a, d) => a + (Number(d.qty) || 0), 0);
-    const chip = !tracked ? `<span class="stok-chip off">Belum dibatasi</span>`
+    const chip = !tracked ? (p.badge === 'sold' ? '' : `<span class="stok-chip off">Belum dibatasi</span>`)
         : total <= 0 ? `<span class="stok-chip habis">Habis</span>`
         : `<span class="stok-chip ok">Total ${total} pcs</span>`;
     const baris = warna.length ? warna.map(w => `
@@ -711,7 +733,9 @@ function renderStok() {
             if (el) { el.innerHTML = stokCardHTML(p); hitungSumStok(p.id); }
         });
     }
-    const all = Object.values(stokDocs);
+    // hanya produk yang masih ada dan masih dijual; sisa stok milik produk yang sudah dihapus atau Sold Out tidak dihitung
+    const dijual = new Set(allProduk.concat(allAks).filter(p => p.badge !== 'sold').map(p => p.id));
+    const all = Object.values(stokDocs).filter(d => dijual.has(d.pid));
     const habis = all.filter(d => Number(d.qty) <= 0).length;
     const tipis = all.filter(d => Number(d.qty) > 0 && Number(d.qty) <= STOK_TIPIS).length;
     const sum = document.getElementById('stokSummary');
@@ -1230,7 +1254,7 @@ window.moveAksesorisDown = id => geserAksesoris(id, 1);
 function stokAksCardHTML(p) {
     const d = stokAksDoc(p.id);
     const q = d ? Number(d.qty) || 0 : null;
-    const chip = q === null ? `<span class="stok-chip off">Belum dibatasi</span>`
+    const chip = q === null ? (p.badge === 'sold' ? '' : `<span class="stok-chip off">Belum dibatasi</span>`)
         : q <= 0 ? `<span class="stok-chip habis">Habis</span>` : `<span class="stok-chip ${q <= STOK_TIPIS ? 'tipis' : 'ok'}">Sisa ${q} pcs</span>`;
     const cls = q === null ? '' : q <= 0 ? 'habis' : q <= STOK_TIPIS ? 'tipis' : '';
     return `
@@ -1892,8 +1916,7 @@ function ordersUntukPO(p) {
 window.renderPoAdmin = (force) => {
     const box = document.getElementById('poList');
     if (!box) return;
-    const ae = document.activeElement;
-    if (!force && ae && box.contains(ae) && ae.tagName === 'INPUT') return;   // jangan timpa yang sedang diketik
+    if (!force && sedangMengisi('#poList input')) return;   // jangan timpa yang sedang diketik
     const prods = allProduk.concat(allAks.map(a => ({ ...a, _aks: true })))
         .filter(p => p.badge === 'pre' || p.poClosed)
         .sort((a, b) => Number(!!a.poClosed) - Number(!!b.poClosed));
