@@ -157,18 +157,44 @@ function renderDiscussion(p) {
 }
 
 /* ---------- settings ---------- */
+const RET = { days: 30, min: 7, max: 365 }; // same limits as ai-agent/retention.mjs in the jurnal repo
+const readDays = (v) => { const n = Number(v); return Number.isInteger(n) && n >= RET.min && n <= RET.max ? n : 0; };
+const oldCount = (d) => cnt(F.query(F.collection(db, "articles"), F.where("createdAt", "<", new Date(Date.now() - d * 864e5))));
+
 async function renderSettings(p) {
   let s = {};
   try { const d = await F.getDoc(F.doc(db, "settings", "news")); if (d.exists()) s = d.data(); } catch {}
   const auto = { football: true, culture: true, world: false, indonesia: false, politics: false, ...(s.autoPublish || {}) };
   const on = s.agentEnabled !== false;
+  const wasOn = s.autoDelete === true, days = readDays(s.retentionDays) || RET.days;
+  let saved = wasOn ? days : Infinity; // the limit that is active now
   p.innerHTML = `<p style="max-width:60ch;margin-top:0">AI membaca pengaturan ini setiap kali riset. Topik yang tidak dicentang masuk dulu ke <b>Cek Tulisan AI</b> sebagai draf.</p>
   <label class="check" style="border-top:0"><input type="checkbox" id="agentOn"${on ? " checked" : ""}><span><b>Riset AI jalan</b>Hapus centang untuk menghentikan semua jadwal riset sementara.</span></label>
   ${POLICY_KEYS.map(([k, l, d]) => `<label class="check"><input type="checkbox" data-auto="${k}"${auto[k] ? " checked" : ""}><span><b>Langsung tayang: ${esc(l)}</b>${esc(d)}</span></label>`).join("")}
+  <h2 class="sj">Hapus berita lama</h2>
+  <label class="check" style="border-top:0"><input type="checkbox" id="autoDel"${wasOn ? " checked" : ""}><span><b>Hapus otomatis</b>Berita buatan AI yang lebih tua dari batas di bawah dihapus selamanya setiap jadwal riset selesai (06:00 dan 15:00 WIB). Artikel yang kamu tulis sendiri, kiriman diskusi, dan 12 berita terbaru tidak ikut dihapus.</span></label>
+  <label class="f" style="max-width:260px">Hapus setelah berapa hari<input id="retDays" type="number" inputmode="numeric" min="${RET.min}" max="${RET.max}" step="1" value="${days}"></label>
+  <p id="retInfo" role="status" style="max-width:60ch;margin:-4px 0 18px;color:var(--muted)"></p>
   <p><button class="btn bib" id="saveSettings">Simpan pengaturan</button></p>`;
+  const info = $("#retInfo"), input = $("#retDays");
+  let turn = 0;
+  const preview = async () => {
+    const d = readDays(input.value), me = ++turn;
+    if (!d) return (info.textContent = `Isi angka ${RET.min} sampai ${RET.max} hari.`);
+    info.textContent = "Menghitung…";
+    try { const n = await oldCount(d); if (me === turn) info.textContent = n ? `Sekarang ada ${n} berita yang lebih tua dari ${d} hari.` : `Belum ada berita yang lebih tua dari ${d} hari.`; }
+    catch { if (me === turn) info.textContent = ""; }
+  };
+  input.addEventListener("input", preview); preview();
   $("#saveSettings").addEventListener("click", async () => {
+    const autoDelete = $("#autoDel").checked, retentionDays = readDays(input.value);
+    if (!retentionDays) { toast(`Batas hari harus ${RET.min} sampai ${RET.max}`); return input.focus(); }
+    if (autoDelete && retentionDays < saved) {
+      let n; try { n = await oldCount(retentionDays); } catch { return toast("Jumlah berita lama gagal dihitung, belum disimpan"); }
+      if (n && !confirm(`Paling banyak ${n} berita yang lebih tua dari ${retentionDays} hari akan dihapus selamanya pada jadwal berikutnya. Lanjut?`)) return;
+    }
     const autoPublish = {}; $$("[data-auto]").forEach((c) => (autoPublish[c.dataset.auto] = c.checked));
-    try { await F.setDoc(F.doc(db, "settings", "news"), { agentEnabled: $("#agentOn").checked, autoPublish, updatedAt: F.serverTimestamp() }); toast("Pengaturan tersimpan"); }
+    try { await F.setDoc(F.doc(db, "settings", "news"), { agentEnabled: $("#agentOn").checked, autoPublish, autoDelete, retentionDays, updatedAt: F.serverTimestamp() }, { merge: true }); saved = autoDelete ? retentionDays : Infinity; toast("Pengaturan tersimpan"); }
     catch (e) { toast("Pengaturan gagal disimpan"); }
   });
 }
