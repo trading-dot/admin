@@ -335,7 +335,7 @@ async function vAI() {
     startPoll(); if (AI.timer) clearInterval(AI.timer); AI.timer = setInterval(() => { if (AI.busy) paintMsgs(); }, 1000);
     let reply;
     try { const j = await aiCall("/chat", { readonly: AI.ro, check: AI.check, messages: c.msgs.slice(-10).map(m => ({ role: m.r === "u" ? "user" : "model", text: m.t })) }, 0); reply = j.reply || ("Error: " + (j.error || "tanpa jawaban")); }
-    catch (e) { reply = "Tidak bisa menghubungi Worker AI: " + e.message + "\nPeriksa ALLOWED_ORIGINS dan status Worker."; }
+    catch (e) { const d = Math.round((Date.now() - AI.t0) / 1000); reply = e instanceof TypeError ? (d >= 5 ? "Sambungan terputus setelah " + d + " detik, jawaban AI belum sempat datang. Kirim lagi pertanyaannya." : "Server AI tidak bisa dihubungi. Cek internet, lalu kirim lagi.") : "AI gagal menjawab: " + e.message; }
     AI.busy = false; clearInterval(AI.timer); AI.timer = null;
     c.msgs.push({ r: "a", t: reply + "\n\n— dikerjakan: " + roles.join(", "), ts: Date.now() });
     AI.local.unshift({ agent: roles[0], label: text.slice(0, 80), hasil: reply, waktu: new Date().toISOString() }); AI.local = AI.local.slice(0, 10);
