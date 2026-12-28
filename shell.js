@@ -16,6 +16,7 @@ const MENU = [
     ["web", "produk", "Produk", "fa-tshirt", "kaos harga foto katalog sheet meta tambah"],
     ["web", "aksesoris", "Aksesoris", "fa-glasses", "syal scarf topi stiker"],
     ["web", "stok", "Stok", "fa-cubes", "sisa habis ukuran"],
+    ["web", "ukuran", "Tabel Ukuran", "fa-ruler", "panduan ukuran lebar panjang cm size chart"],
     ["web", "voucher", "Voucher", "fa-ticket-alt", "diskon promo kode gratis ongkir"],
     ["web", "tata", "Urutan Produk", "fa-arrows-up-down", "tata letak susun posisi"],
     ["web", "banner", "Banner", "fa-flag", "gambar depan homepage slider teks"],

@@ -552,6 +552,21 @@ export function listenTataLetak(cb) {
 }
 export async function saveTataLetak(data) { await setDoc(doc(adminDb, "settings", "tataLetak"), { ...data, updatedAt: new Date().toISOString() }); return true; }
 
+/* ============== TABEL UKURAN (Panduan Ukuran di toko dan game) ==============
+   Dokumen settings/tabelUkuran: { baris: [{ u: 'S', l: 47, p: 65 }, ...] }   u = nama ukuran, l = lebar cm, p = panjang cm.
+   Belum ada / rusak -> toko dan game memakai angka bawaan yang tertulis di kodenya (sama dengan TABEL_UKURAN_BAWAAN). */
+export const TABEL_UKURAN_BAWAAN = [['S', 47, 65], ['M', 49, 69], ['L', 51, 71], ['XL', 54, 74], ['XXL', 56, 76], ['XXXL', 58, 78]].map(([u, l, p]) => ({ u, l, p }));
+export function rapikanTabelUkuran(d) {
+    const cm = n => typeof n === 'number' && n > 0 && n <= 200;
+    return (d && Array.isArray(d.baris) ? d.baris : []).filter(b => b && typeof b.u === 'string' && b.u.trim() && cm(b.l) && cm(b.p)).slice(0, 15)
+        .map(b => ({ u: b.u.trim().slice(0, 10), l: b.l, p: b.p }));
+}
+// cb(baris) atau cb(null) kalau belum pernah disimpan. Jawaban kosong dari cache (sedang offline) bukan jawaban, jadi dilewati.
+export function listenTabelUkuran(cb, onErr) {
+    return onSnapshot(doc(adminDb, "settings", "tabelUkuran"), d => { if (!d.exists() && d.metadata.fromCache) return; const t = rapikanTabelUkuran(d.data()); cb(t.length ? t : null); }, onErr);
+}
+export async function saveTabelUkuran(baris) { await setDoc(doc(adminDb, "settings", "tabelUkuran"), { baris, updatedAt: new Date().toISOString() }); return true; }
+
 /* ============== VOUCHER ============== */
 export async function saveVoucher(data) { await addDoc(collection(adminDb, "vouchers"), { ...data, createdAt: new Date().toISOString() }); return true; }
 export async function deleteVoucher(id) { await deleteDoc(doc(adminDb, "vouchers", id)); return true; }
