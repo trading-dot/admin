@@ -563,6 +563,7 @@ body[data-tab="lacak"]   { --tab-bg: #fff3c4; --tab-accent: #ffd51e; }   /* kuni
 body[data-tab="produk"]  { --tab-bg: #ffe5dc; --tab-accent: #ffb59e; }   /* peach */
 body[data-tab="aksesoris"] { --tab-bg: #e9f7d0; --tab-accent: #b9e86a; } /* lime */
 body[data-tab="tata"]   { --tab-bg: #dff1ff; --tab-accent: #8fc8ff; }   /* biru langit */
+body[data-tab="ukuran"] { --tab-bg: #dff7f3; --tab-accent: #86e0d2; }   /* toska */
 body[data-tab="voucher"] { --tab-bg: #ffecd0; --tab-accent: #ffc980; }   /* apricot */
 body[data-tab="galeri"]  { --tab-bg: #ffe0f0; --tab-accent: #ff9fcf; }   /* pink */
 body[data-tab="banner"]  { --tab-bg: #e7e5ff; --tab-accent: #b7b2ff; }   /* periwinkle */
@@ -652,6 +653,18 @@ body[data-tab="pelanggan"] { --tab-bg: #e5f6d6; --tab-accent: #b4ea8f; } /* hija
 .tl-tipe { font-size: 12px; opacity: .65; margin-bottom: 10px; }
 .tl-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
 .tl-actions button { flex:1 1 180px; }
+
+/* ===== Tabel Ukuran ===== */
+.tu-isi { max-width: 560px; }
+.tu-isi [hidden] { display: none; }
+.tu-row { display: grid; grid-template-columns: 1fr 1fr 1fr 44px; gap: 8px; align-items: stretch; margin-bottom: 8px; }
+.tu-row input { width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: var(--r-sm); background: #fff; font: 600 16px var(--font-ui); text-align: center; }
+.tu-row input[data-k="u"] { font-weight: 800; text-transform: uppercase; }
+.tu-row input:focus { outline: none; box-shadow: 0 0 0 4px var(--tab-accent); }
+.tu-row input.salah { border-color: var(--red); background: var(--rose); }
+.tu-kepala { font-size: 13px; font-weight: 700; text-align: center; margin-bottom: 6px; }
+.tu-hapus { border: 2px solid var(--ink); background: var(--rose); color: var(--red); border-radius: var(--r-sm); cursor: pointer; }
+.tu-ingat { margin-top: 12px; padding: 10px 14px; background: var(--sun); border: 2px solid var(--ink); border-radius: var(--r-sm); font-size: 13.5px; font-weight: 600; line-height: 1.45; }
 
 @media (max-width: 600px) { #tlList .produk-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } }
 

@@ -14,12 +14,13 @@ import {
     adminBackfillOrder, turunanPO, tsMillis,
     getPaymentSettings, savePaymentSettings, hitungMinDP,
     listenPoUpdates, adminTambahUpdatePo, adminHapusUpdatePo, adminBackfillPoUpdates
-} from './web-firebase.js?v=20261231';
+} from './web-firebase.js?v=20261232';
 
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 import { deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
-import { adminDb } from "./web-firebase.js?v=20261231";
+import { adminDb } from "./web-firebase.js?v=20261232";
 import { barisProduk, keCSV } from "./katalog-meta.js?v=1";
+import { initUkuran } from "./web-ukuran.js?v=1";
 
 let allOrders = [];
 let allProduk = [];
@@ -63,6 +64,7 @@ onAuthStateChanged(adminAuth, async (user) => {
         listenPelunasan(data => { allPelunasan = data; jadwalGambar(); });
         listenPoTrack(data => { allPoTrack = data; renderPoAdmin(); });
         listenTataLetak(d => { tlStored = d || {}; renderTL(); });
+        initUkuran({ toast: window.showToast, esc, errMsg });
         listenStok(data => { stokDocs = Object.fromEntries(data.map(d => [d.id, d])); renderStok(); renderStokAks(); renderAksesoris(); });
     } else {
         document.getElementById('loginPage').style.display = 'flex';
