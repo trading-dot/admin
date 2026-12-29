@@ -24,9 +24,21 @@ Menambah atau mengganti nama menu: ubah `MENU` di `shell.js` (`[panel, tab, nama
 - Rumus "perlu dikirim" (lunas, belum ada resi, belum ditandai dikirim) ada di 3 file dan harus sama: `web-admin.js`, `web-admin-kirim.js`, `insight-calc.js`.
 - Kalau CSS/JS berubah, naikkan `?v=` di html yang memuatnya. `web-admin-kirim.js` diimpor dari dua file, versinya harus sama.
 
+## Panduan desain (folder `panduan/`)
+Kanvas dan patokan yang diunduh dari form Produk dan Aksesoris, di bawah kolom "Gambar desain untuk game 3D". Ukurannya mengikuti kode game (`game.js`: `PRINT_W`, `PRINT_MAXH`, `PRINT_TOP`, dan `syncAcc`).
+
+| Berkas | Ukuran | Dipakai untuk |
+|---|---|---|
+| `kanvas-kaos-1200x1714.png` | 28 × 40 cm | desain dada kaos, PNG transparan |
+| `kanvas-aksesoris-kecil-1200x1200.png` | 30 × 30 cm | aksesoris di atas meja, latar terisi penuh |
+| `kanvas-aksesoris-besar-1200x1684.png` | 68 × 95 cm | aksesoris BESAR di tembok, PNG transparan |
+| `patokan-kaos.png`, `patokan-aksesoris.png` | gambar penjelasan | letak dan cara pakai |
+
+Membuat ulang semuanya: `node panduan/buat.mjs` (butuh Playwright dan font Inter).
+
 ## Cara kerja
 - `index.html` + `auth.js` = login sekali. Login masuk ke 4 koneksi Firebase sekaligus (toko x2, jurnal, keuangan) dengan email & password yang sama.
-- Semua file ada di root (tanpa folder). Tiap panel dimuat di iframe (`web.html`, `jurnal.html`, `keuangan.html`) dan memakai sesi yang sama (satu origin). Selain tampilan, perubahan di panel jurnal dan keuangan hanya:
+- Semua file ada di root (kecuali gambar di `tema/` dan `panduan/`). Tiap panel dimuat di iframe (`web.html`, `jurnal.html`, `keuangan.html`) dan memakai sesi yang sama (satu origin). Selain tampilan, perubahan di panel jurnal dan keuangan hanya:
   - `jurnal-firebase.js` dan `keuangan-app.js`: app Firebase diberi nama (`jurnalAdmin`, `keuanganAdmin`) supaya sesi dari shell terbaca.
   - tiap `index.html` panel: tambah `*-embed.css` (tema + sembunyikan navigasi bawaan) dan `bridge.js`.
 - Panel yang dibuka langsung (mis. `/keuangan.html`) otomatis dialihkan ke shell.
