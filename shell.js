@@ -47,7 +47,8 @@ const MENU = [
     ["game", "stikerkota", "Stiker Kota", "fa-note-sticky", ""],
     ["game", "dinding", "Dinding Game", "fa-spray-can", "grafiti moderasi"],
     ["game", "stiker", "Stiker Game", "fa-note-sticky", ""],
-    ["game", "musik", "Musik Game", "fa-music", "lagu youtube"] ] },
+    ["game", "musik", "Musik Game", "fa-music", "lagu youtube"],
+    ["game", "atur", "Pengaturan Dinding", "fa-gear", "setelan grafiti stiker persetujuan menunggu kunci hapus otomatis tertimpa blokir"] ] },
 ];
 const KANTOR_AI = "https://ai.fucktherules.my.id";
 // Tombol cepat di bawah layar HP: pekerjaan harian. Sisanya lewat tombol Menu.

@@ -84,10 +84,10 @@ function section(key) {
 function draw() {
   const keepUrl = ($("#mUrl") || {}).value || "";
   app.innerHTML = (fatal ? `<div class="k-box"><p class="k-err">Tidak bisa menghubungi Worker dinding: ${esc(fatal)}</p><p class="k-muted">Pastikan Worker sudah dideploy dan alamatnya benar di game-config.js (${esc(WALL_API)}), serta email admin terdaftar di ADMIN_EMAILS.</p></div>` : "") +
-    `<div class="k-box g-atur"><div class="k-bar"><b>Ringkasan:</b> Game ${zc.game.visible} tampil · ${zc.game.pending} menunggu &nbsp;|&nbsp; Kota ${zc.kota.visible} tampil · ${zc.kota.pending} menunggu</div><p class="k-muted">Pengaturan ini berlaku untuk game dan kota.</p>
-     <label class="g-sw"><input type="checkbox" data-set="approval" ${settings.approval ? "checked" : ""}> Wajib persetujuan admin sebelum tampil</label>
-     <label class="g-sw"><input type="checkbox" data-set="locked" ${settings.locked ? "checked" : ""}> Kunci dinding &amp; stiker (tidak bisa menambah)</label>
-     <label class="g-sw"><input type="checkbox" data-set="autoPrune" ${settings.autoPrune !== false ? "checked" : ""}> Hapus otomatis yang tertimpa 100%</label>
+    `<div class="k-box g-atur"><div class="k-bar"><b>Game:</b> ${zc.game.visible} tampil · ${zc.game.pending} menunggu</div><div class="k-bar"><b>Kota:</b> ${zc.kota.visible} tampil · ${zc.kota.pending} menunggu</div><p class="k-muted">Berlaku untuk semua dinding dan stiker, di game dan di kota.</p>
+     <label class="g-sw"><input type="checkbox" data-set="approval" ${settings.approval ? "checked" : ""}><span>Wajib persetujuan admin sebelum tampil<small>Karya baru muncul di pilihan "Menunggu persetujuan" pada menu Dinding atau Stiker.</small></span></label>
+     <label class="g-sw"><input type="checkbox" data-set="locked" ${settings.locked ? "checked" : ""}><span>Kunci dinding &amp; stiker<small>Pengunjung tidak bisa menambah karya baru.</small></span></label>
+     <label class="g-sw"><input type="checkbox" data-set="autoPrune" ${settings.autoPrune !== false ? "checked" : ""}><span>Hapus otomatis yang tertimpa 100%<small>Karya yang sudah tertutup penuh dihapus permanen.</small></span></label>
      <div class="k-bar"><button class="k-btn" data-sweep="1">Hapus yang tertimpa 100% sekarang</button></div>
      <details><summary class="k-muted">Perangkat diblokir (${bans.length})</summary>${bans.map(b => `<div class="g-ban"><span>${esc(b.by)} ${esc(b.why || "")}</span><button class="k-btn" data-unban="${esc(b.by)}">Buka</button></div>`).join("") || '<p class="k-muted">Kosong.</p>'}</details></div>` +
     `<h2 class="g-grp">Game</h2>` + section("dinding") + section("stiker") + musikSection() +

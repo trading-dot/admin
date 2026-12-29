@@ -9,7 +9,7 @@ Admin gabungan FVCKTHERULES: **satu login**, satu menu yang dikelompokkan per pe
 | Keuangan | Ringkasan Kas (`keuangan/dash`), Pemasukan, Pengeluaran, Laba Kaos, Ongkir |
 | Laporan | Laporan Lengkap (`insight/ringkasan`), Pengunjung, Aktivitas Pengunjung, Tanya AI, Pemakaian Kuota (`pemakaian/kuota`) |
 | Jurnal | Ringkasan Jurnal, Cek Tulisan AI, Artikel, Diskusi, Atur Jurnal |
-| Kota & Game | Progres di Kota, Sorotan Kota, Foto Kota, Dinding dan Stiker Kota/Game, Musik Game |
+| Kota & Game | Progres di Kota, Sorotan Kota, Foto Kota, Dinding dan Stiker Kota/Game, Musik Game, Pengaturan Dinding |
 | Kantor AI | tautan ke https://ai.fucktherules.my.id |
 
 Menambah atau mengganti nama menu: ubah `MENU` di `shell.js` (`[panel, tab, nama, ikon, kata bantu pencarian]`). Tombol cepat HP: `CEPAT`.
