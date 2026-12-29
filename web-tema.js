@@ -39,7 +39,7 @@ function gambar() {
             <div class="tm-isi">
                 <h3>${n}</h3>
                 <p>${ket}</p>
-                <div class="tm-lihat">Lihat dulu:
+                <div class="tm-lihat"><span>Lihat dulu:</span>
                     <a href="${TOKO}?tema=${k}" target="_blank" rel="noopener" aria-label="Lihat toko dengan tema ${lihat}">Toko</a>
                     <a href="${JURNAL}?tema=${k}" target="_blank" rel="noopener" aria-label="Lihat jurnal dengan tema ${lihat}">Jurnal</a>
                 </div>
