@@ -25,20 +25,28 @@ export function teksReset(jenis, now) {
 export const GRUP = [["ai", "AI"], ["kirim", "Ongkir dan email"], ["cf", "Cloudflare"], ["fb", "Firebase"], ["gh", "GitHub"], ["bola", "Data bola"], ["lain", "Gambar"]];
 const CF = "https://dash.cloudflare.com/", FBU = p => `https://console.firebase.google.com/project/${p}/usage`, AIS = "https://aistudio.google.com/usage";
 
-/* raw: { ai: jawaban fvck-ai /pemakaian, kirim: jawaban fvck-pay /kirim/pemakaian, github: {waktu, repo:{nama:jumlah}}, bola: {usage, tavily, waktu} }.
+const hariPasifik = t => new Intl.DateTimeFormat("en-CA", { timeZone: PASIFIK }).format(t);
+export const PROYEK = [["toko", "Toko", "fvcktherules-store"], ["keuangan", "Keuangan", "keuangan-fvck"], ["jurnal", "Jurnal", "fvck-journal"], ["kota", "Kota", "city-fucktherules"]];
+
+/* raw: { ai: jawaban fvck-ai /pemakaian, kirim: jawaban fvck-pay /kirim/pemakaian, github: {waktu, repo:{nama:jumlah}}, bola: {usage, tavily, gemini, waktu},
+   jurnal: {day, n, failed, at} dari Firestore jurnal ({} kalau belum pernah dicatat), email: {sisa, waktu} dari Apps Script pesanan }.
    Tiap bagian boleh kosong: null berarti belum tersambung atau gagal dibaca. */
 export function susun(raw, now) {
-  const A = raw.ai || {}, w = A.waktu || null, cfAda = A.cloudflare && A.cloudflare.status === "ok" ? A.cloudflare.akun : {}, toko = cfAda.toko && cfAda.toko.status === "ok" ? cfAda.toko : null, wf = cfAda.wfactory && cfAda.wfactory.status === "ok" ? cfAda.wfactory : null;
+  const A = raw.ai || {}, w = A.waktu || null, cfAda = A.cloudflare && A.cloudflare.status === "ok" ? A.cloudflare.akun : {}, toko = cfAda.toko && cfAda.toko.status === "ok" ? cfAda.toko : null, wf = cfAda.wfactory && cfAda.wfactory.status === "ok" ? cfAda.wfactory : null, kota = cfAda.kota && cfAda.kota.status === "ok" ? cfAda.kota : null;
   const hit = A.ai && A.ai.status === "ok" ? A.ai.isi : null, B = [];
-  /* satu baris. n null = tidak terbaca. cara: auto (dibaca dari penyedianya), hitung (dihitung web sendiri), buka (hanya ada di dashboard). */
-  const baris = (grup, nama, o) => { const buka = o.cara === "buka" || o.n === null || o.n === undefined; B.push({ grup, nama, satuan: "", batas: null, reset: null, ket: "", link: null, info: "", ...o, n: buka ? null : Number(o.n), cara: buka ? "buka" : o.cara, waktu: buka ? null : o.waktu ?? w }); };
+  /* satu baris. n null = tidak terbaca. cara: auto (dibaca dari penyedianya), hitung (dihitung web sendiri), buka (hanya ada di dashboard), bebas (tidak ada jatah yang bisa habis, jadi tidak perlu dipantau). */
+  const baris = (grup, nama, o) => { const kosong = o.cara === "buka" || o.n === null || o.n === undefined; B.push({ grup, nama, satuan: "", batas: null, reset: null, ket: "", link: null, info: "", ...o, n: kosong ? null : Number(o.n), cara: o.cara === "bebas" ? "bebas" : kosong ? "buka" : o.cara, waktu: kosong ? null : o.waktu ?? w }); };
   const cfL = [CF, "Buka Cloudflare"];
 
   // AI
   baris("ai", "Coba di badanmu (cek foto AI)", { n: A.coba && A.coba.status === "ok" ? A.coba.neuron : null, batas: 9000, satuan: "neuron", reset: "utc", cara: "hitung", ket: "Fitur foto di halaman produk. Berhenti sendiri di 9.000 supaya jatah Cloudflare AI tidak jebol.", link: cfL });
   baris("ai", "Cloudflare AI (semua fitur)", { n: toko && toko.neuron, batas: 10000, satuan: "neuron", reset: "utc", cara: "auto", ket: "Jatah bersama: Coba di badanmu dan AI cadangan di admin.", info: toko && toko.perModel.length ? "Paling banyak: " + toko.perModel.slice(0, 2).map(m => m[0].split("/").pop() + " " + angka(m[2])).join(", ") : "", link: cfL });
   baris("ai", "Gemini di admin", { n: hit && hit.gemini.n, satuan: "panggilan hari ini", reset: "pasifik", cara: "hitung", ket: "Tanya AI dan Kantor AI. Batas tiap model hanya terlihat di Google AI Studio.", info: hit && hit.gemini.gagal ? angka(hit.gemini.gagal) + " di antaranya gagal" : "", link: [AIS, "Buka AI Studio"] });
-  baris("ai", "Gemini untuk jurnal dan prediksi", { cara: "buka", reset: "pasifik", ket: "Berita otomatis jurnal dan prediksi bola memakai kunci sendiri.", link: [AIS, "Buka AI Studio"] });
+  // Jurnal dan prediksi mencatat panggilannya sendiri di akhir tiap jadwal. Catatan hari lain berarti hari ini belum dipakai.
+  const catatan = (nama, c, hariC, n, gagal, waktu, ket, belum) => { const kini = c && hariC === hariPasifik(now), ada = c && hariC; baris("ai", nama, { n: ada ? (kini ? n : 0) : null, satuan: "panggilan hari ini", reset: "pasifik", cara: "hitung", waktu, ket: ada ? ket : ket + " " + belum, info: kini && gagal ? angka(gagal) + " di antaranya gagal" : "", link: [AIS, "Buka AI Studio"] }); };
+  const gj = raw.jurnal, gp = raw.bola && raw.bola.gemini;
+  catatan("Gemini di jurnal", gj, gj && gj.day, gj && gj.n, gj && gj.failed, gj && gj.at, "Berita otomatis, dicatat tiap selesai menulis.", gj ? "Muncul setelah jadwal berita berikutnya." : "Butuh login di menu Jurnal.");
+  catatan("Gemini di prediksi bola", gp, gp && gp.date, gp && gp.n, gp && gp.gagal, gp && gp.waktu, "Dicatat tiap selesai menghitung prediksi.", "Muncul setelah jadwal prediksi berikutnya.");
   const g = hit && hit.groq, gi = g && g.info;
   baris("ai", "Groq", gi ? { n: gi.batas - gi.sisa, batas: gi.batas, satuan: "permintaan", cara: "auto", waktu: gi.waktu, resetTeks: "Pulih bertahap, bukan di jam tetap", info: "Angka dari jawaban Groq terakhir", ket: "Cadangan kalau Gemini penuh.", link: ["https://console.groq.com/settings/limits", "Buka Groq"] }
     : { n: hit && g.n, satuan: "panggilan hari ini", cara: "hitung", resetTeks: "Harian, jamnya tidak disebut Groq", ket: "Cadangan kalau Gemini penuh. Batasnya muncul setelah Groq dipakai sekali.", link: ["https://console.groq.com/settings/limits", "Buka Groq"] });
@@ -48,8 +56,10 @@ export function susun(raw, now) {
 
   // Ongkir dan email
   const k = raw.kirim;
-  baris("kirim", "Cek ongkir (api.co.id)", { n: k && k.n, batas: 1000, satuan: "cek", reset: "bulanWib", cara: "hitung", waktu: k && k.diambil, ket: "Kalau habis, ongkir di halaman bayar tidak muncul.", info: k ? [k.sejak ? "Dihitung sejak " + tglWib(Date.parse(k.sejak)) : "", k.saldo !== null && k.saldo !== undefined ? "Saldo Rp" + angka(k.saldo) : ""].filter(Boolean).join(". ") : "", link: ["https://dashboard.api.co.id", "Buka api.co.id"] });
-  baris("kirim", "Email pesanan (Google Apps Script)", { cara: "buka", batasTeks: "100 penerima per hari", resetTeks: "24 jam setelah email pertama, jadi jamnya berubah", ket: "Google tidak menyediakan angka pemakaiannya.", link: ["https://script.google.com/home/executions", "Buka Apps Script"] });
+  baris("kirim", "Cek ongkir (api.co.id)", { n: k && k.n, batas: 1000, satuan: "cek", reset: "bulanWib", cara: "hitung", waktu: k && k.diambil, ket: "Yang memotong jatah cuma cek tarif yang berhasil, jadi angka Request di dashboard mereka bisa lebih besar. Kalau habis, toko dan game pindah sendiri ke RajaOngkir.", info: k ? [k.awal ? "Termasuk " + angka(k.awal) + " cek sebelum pencatatan ini mulai" : "", k.sejak ? "Dihitung sejak " + tglWib(Date.parse(k.sejak)) : "", k.saldo !== null && k.saldo !== undefined ? "Saldo Rp" + angka(k.saldo) : ""].filter(Boolean).join(". ") : "", link: ["https://dashboard.api.co.id", "Buka api.co.id"] });
+  baris("kirim", "RajaOngkir (cadangan ongkir)", { cara: "buka", batasTeks: "100 panggilan per hari", resetTeks: "Harian, jamnya tidak disebut RajaOngkir", ket: "Dipakai toko dan game kalau api.co.id habis atau gagal. Satu pembeli memakai 2 sampai 3 panggilan, dan pemakaiannya hanya terlihat di dashboard mereka.", link: ["https://collaborator.komerce.id", "Buka RajaOngkir"] });
+  const em = raw.email && raw.email.sisa >= 0 ? raw.email : null, bE = em && em.sisa > 100 ? 1500 : 100;
+  baris("kirim", "Email pesanan (Google Apps Script)", { n: em && bE - em.sisa, batas: bE, satuan: "penerima", cara: "auto", waktu: em && em.waktu, batasTeks: "100 penerima per hari", resetTeks: "24 jam setelah email pertama, jadi jamnya berubah", ket: "Email konfirmasi pesanan dan resi.", link: ["https://script.google.com/home/executions", "Buka Apps Script"] });
 
   // Cloudflare
   const cf = (nama, n, batas, satuan, ket, info) => baris("cf", nama, { n, batas, satuan, reset: "utc", cara: "auto", ket, info: info || "", link: cfL });
@@ -62,29 +72,28 @@ export function susun(raw, now) {
   cf("Durable Objects, baris dibaca", toko && toko.doBaca, 5e6, "baris", "");
   baris("cf", "Menit rakit (Workers Builds)", { n: toko && toko.menitRakit, batas: 3000, satuan: "menit bulan ini", cara: "auto", resetTeks: "Bulanan, tanggalnya tidak disebut Cloudflare", ket: "Terpakai setiap kode Worker diterbitkan.", link: cfL });
   cf("Akun Wfactory", wf && wf.permintaan, 100000, "permintaan", "Akun terpisah, jatahnya sendiri.");
-  baris("cf", "Akun kota (bolasepak)", { cara: "buka", reset: "utc", batasTeks: "100.000 permintaan per hari", ket: "Akun terpisah, butuh token sendiri.", link: cfL });
+  cf("Akun kota (bolasepak)", kota && kota.permintaan, 100000, "permintaan", "Akun terpisah, jatah dan tokennya sendiri.");
 
   // Firebase (paket gratis Spark: 50.000 baca, 20.000 tulis, 20.000 hapus per hari per proyek)
-  for (const [nama, id, d] of [["Toko", "fvcktherules-store", A.firestore && A.firestore.toko], ["Keuangan", "keuangan-fvck", A.firestore && A.firestore.keuangan]]) {
-    const x = d && d.status === "ok" ? d : null, l = [FBU(id), "Buka Firebase"];
+  for (const [kunci, nama, id] of PROYEK) {
+    const d = A.firestore && A.firestore[kunci], x = d && d.status === "ok" ? d : null, l = [FBU(id), "Buka Firebase"];
     baris("fb", nama + ", baca", { n: x && x.baca, batas: 50000, satuan: "baca", reset: "pasifik", cara: "auto", ket: nama === "Toko" ? "Angka Firebase perkiraan dari Google, telat beberapa menit." : "", link: l });
     baris("fb", nama + ", tulis", { n: x && x.tulis, batas: 20000, satuan: "tulis", reset: "pasifik", cara: "auto" });
   }
-  for (const [nama, id] of [["Jurnal", "fvck-journal"], ["Kota", "city-fucktherules"]]) baris("fb", nama, { cara: "buka", reset: "pasifik", batasTeks: "50.000 baca dan 20.000 tulis per hari", link: [FBU(id), "Buka Firebase"] });
 
   // GitHub
   const r = raw.github && raw.github.repo, isiR = r ? Object.entries(r).filter(x => typeof x[1] === "number").sort((a, b) => b[1] - a[1]) : [];
   baris("gh", "Tugas otomatis (Actions)", { n: isiR.length ? isiR.reduce((a, x) => a + x[1], 0) : null, satuan: "kali jalan bulan ini", cara: "auto", waktu: raw.github && raw.github.waktu, resetTeks: "Tidak ada jatah yang habis: gratis untuk repo publik", info: isiR.length ? isiR.map(x => x[0] + " " + angka(x[1])).join(", ") : "", link: ["https://github.com/settings/billing", "Buka GitHub"] });
-  baris("gh", "Hosting web (Pages)", { cara: "buka", batasTeks: "100 GB per bulan dan 10 terbit per jam", resetTeks: "Batas lunak, GitHub tidak menyebut tanggalnya", ket: "GitHub tidak menampilkan pemakaian lalu lintasnya di mana pun." });
+  baris("gh", "Hosting web (Pages)", { cara: "bebas", batasTeks: "100 GB per bulan dan 10 terbit per jam", resetTeks: "Batas lunak, GitHub tidak menyebut tanggalnya", ket: "GitHub tidak menampilkan pemakaian lalu lintasnya di mana pun." });
 
   // Data bola: berkas catatan yang ditulis repo prediksi sendiri
   const b = raw.bola || {}, hariUtc = new Date(now).toISOString().slice(0, 10), pl = ["https://dashboard.api-football.com", "Buka API-Football"];
   const u = b.usage && b.usage.keys ? Object.values(b.usage.keys) : null, tv = b.tavily && b.tavily.keys ? Object.values(b.tavily.keys) : null;
   baris("bola", "API-Football", { n: u && (b.usage.date === hariUtc ? u.reduce((a, x) => a + (x.remaining >= 0 ? Math.max(0, 100 - x.remaining) : x.used || 0), 0) : 0), batas: 100 * Math.max(1, u ? u.length : 1), satuan: "permintaan", reset: "utc", anggapan: true, cara: "auto", waktu: b.waktu, ket: "Jadwal dan hasil untuk halaman prediksi.", link: pl });
   baris("bola", "Tavily (pencarian berita)", { n: tv && (b.tavily.month === hariUtc.slice(0, 7) ? tv.reduce((a, x) => a + (x.used || 0), 0) : 0), batas: 1000 * Math.max(1, tv ? tv.length : 1), satuan: "kredit", reset: "bulanUtc", anggapan: true, cara: "hitung", waktu: b.waktu, ket: "Dipakai prediksi bola.", link: ["https://app.tavily.com", "Buka Tavily"] });
-  baris("bola", "football-data.org", { cara: "buka", batasTeks: "10 permintaan per menit", resetTeks: "Tiap menit, tidak ada batas harian", ket: "Tidak bisa habis dalam sehari." });
+  baris("bola", "football-data.org", { cara: "bebas", batasTeks: "10 permintaan per menit", resetTeks: "Tiap menit, tidak ada batas harian", ket: "Tidak bisa habis dalam sehari." });
 
-  baris("lain", "Cloudinary (foto web)", { cara: "buka", batasTeks: "25 kredit per bulan", resetTeks: "Bulanan, tanggalnya ada di dashboard", link: ["https://console.cloudinary.com", "Buka Cloudinary"] });
+  baris("lain", "Cloudinary (foto web)", { cara: "buka", batasTeks: "25 kredit per bulan", resetTeks: "Bulanan, tanggalnya ada di dashboard", ket: "Angkanya butuh kunci induk yang juga bisa menghapus foto, jadi sengaja tidak disambungkan.", link: ["https://console.cloudinary.com", "Buka Cloudinary"] });
 
   for (const x of B) {
     x.persen = x.n !== null && x.batas ? Math.min(100, x.n / x.batas * 100) : null;
@@ -103,16 +112,34 @@ export function jadwal(now) {
     .sort((a, b) => a.t - b.t);
 }
 
-/* Yang perlu dilakukan pemilik supaya angka yang masih kosong terbaca. */
+/* Yang perlu dilakukan pemilik supaya angka yang masih kosong terbaca. Satu langkah = teks, atau { t, link: [alamat, tulisan] }, { t, salin: "teks" }. */
+const RAHASIA = "https://dash.cloudflare.com/?to=/:account/workers/services/view/fvck-ai/production/settings";
+const BUAT_TOKEN = "https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22account_analytics%22%2C%22type%22%3A%22read%22%7D%5D&accountId=%2A&zoneId=all&name=Pemakaian%20Kuota";
+const DOGET = 'function doGet() {\n  return ContentService.createTextOutput(JSON.stringify({ sisa: MailApp.getRemainingDailyQuota() }))\n    .setMimeType(ContentService.MimeType.JSON);\n}';
 export function kurang(raw) {
   const o = [], A = raw.ai;
   if (!A) o.push({ judul: "Angka AI, Cloudflare, dan Firebase belum terbaca", langkah: ["Layanan AI di Cloudflare (Worker fvck-ai) belum diperbarui atau sedang tidak bisa dihubungi. Coba tombol Perbarui lagi."] });
   else {
-    if (!A.cloudflare || A.cloudflare.status !== "ok") o.push({ judul: "Angka Cloudflare", langkah: ["Buka Cloudflare, lalu My Profile, API Tokens, Create Token, Create Custom Token.", "Beri satu izin saja: Account, Account Analytics, Read. Pilih akun toko dan akun Wfactory.", "Simpan tokennya di Worker fvck-ai, menu Settings, Variables and Secrets, jenis Secret, dengan nama CF_ANALYTICS_TOKEN. Jangan dikirim lewat chat."] });
-    else { const g = Object.entries(A.cloudflare.akun).filter(x => x[1].status !== "ok").map(x => x[0]); if (g.length) o.push({ judul: "Angka Cloudflare akun " + g.join(" dan "), langkah: ["Token Cloudflare belum punya izin untuk akun itu, atau Cloudflare sedang tidak menjawab. Periksa pilihan akun di tokennya."] }); }
-    const f = A.firestore || {}, p = [["toko", "fvcktherules-store"], ["keuangan", "keuangan-fvck"]].filter(([k]) => !f[k] || f[k].status !== "ok").map(x => x[1]);
-    if (p.length) o.push({ judul: "Angka Firebase (" + p.join(" dan ") + ")", langkah: ["Buka Google Cloud, menu IAM, di proyek itu.", "Beri akun layanan yang dipakai Worker peran Monitoring Viewer. Peran ini hanya bisa membaca angka pemakaian."] });
+    const akun = (A.cloudflare && A.cloudflare.akun) || {}, macet = Object.entries(akun).filter(x => x[1].status !== "ok").map(x => x[0]);
+    if (!akun.toko && !akun.wfactory) o.push({ judul: "Angka Cloudflare", langkah: [
+      { t: "Buka halaman token. Izinnya sudah terisi, cuma bisa membaca angka pemakaian. Tekan Continue, lalu Create Token, lalu salin tokennya.", link: [BUAT_TOKEN, "Buat token"] },
+      { t: "Simpan di Worker fvck-ai, bagian Variables and Secrets, jenis Secret, dengan nama ini. Jangan dikirim lewat chat.", salin: "CF_ANALYTICS_TOKEN", link: [RAHASIA, "Buka Worker fvck-ai"] }] });
+    if (macet.length) o.push({ judul: "Angka Cloudflare akun " + macet.join(" dan "), langkah: ["Token Cloudflare belum punya izin untuk akun itu, atau Cloudflare sedang tidak menjawab. Periksa pilihan akun di tokennya."] });
+    const f = A.firestore || {}, p = PROYEK.filter(([k]) => !f[k] || f[k].status !== "ok"), mati = p.some(([k]) => f[k] && f[k].status === "mati");
+    if (mati) o.push({ judul: "Angka Firebase", langkah: [{ t: "Nyalakan Cloud Monitoring API sekali. Gratis, tekan Enable.", link: ["https://console.cloud.google.com/apis/library/monitoring.googleapis.com?project=fvcktherules-store", "Buka Google Cloud"] }, "Tunggu beberapa menit, lalu tekan Perbarui di sini."] });
+    else if (p.length) o.push({ judul: "Angka Firebase (" + p.map(x => x[1]).join(", ") + ")", langkah: [
+      A.emailSa ? { t: "Salin email akun layanan ini:", salin: A.emailSa } : "Siapkan email akun layanan yang dipakai Worker fvck-ai.",
+      ...p.map(([, nama, id]) => ({ t: nama + ": tekan Grant access, tempel emailnya, pilih peran Monitoring Viewer, lalu Save.", link: ["https://console.cloud.google.com/iam-admin/iam?project=" + id, "Buka izin " + nama] })),
+      "Peran ini hanya bisa membaca angka pemakaian, bukan isi datanya."] });
   }
   if (!raw.kirim) o.push({ judul: "Hitungan cek ongkir", langkah: ["Layanan bayar (Worker fvck-pay) belum diperbarui atau sedang tidak bisa dihubungi. Hitungan mulai berjalan setelah diperbarui."] });
+  if (!raw.email) o.push({ judul: "Sisa email pesanan", langkah: [
+    { t: "Buka proyek Apps Script pesanan, tempel ini di baris paling bawah. Isinya cuma memberi tahu sisa jatah email.", salin: DOGET, link: ["https://script.google.com/home", "Buka Apps Script"] },
+    "Tekan Deploy, Manage deployments, ikon pensil, Version: New version, lalu Deploy. Jangan pilih New deployment, karena alamatnya jadi berubah."] });
+  if (!raw.jurnal) o.push({ judul: "Gemini di jurnal", langkah: ["Masuk sekali di menu Jurnal dengan akun admin jurnal di perangkat ini, lalu buka lagi halaman ini."] });
+  if (A && !((A.cloudflare && A.cloudflare.akun) || {}).kota) o.push({ judul: "Angka Cloudflare akun kota (opsional)", langkah: [
+    { t: "Masuk Cloudflare dengan akun kota (bolasepak), lalu buat token yang sama.", link: [BUAT_TOKEN, "Buat token"] },
+    { t: "Masuk lagi dengan akun toko, lalu simpan tokennya di Worker fvck-ai sebagai Secret dengan nama ini:", salin: "CF_ANALYTICS_TOKEN_KOTA", link: [RAHASIA, "Buka Worker fvck-ai"] },
+    { t: "Simpan juga Account ID akun kota sebagai Secret dengan nama ini. Account ID ada di alamat dashboard, deretan 32 huruf dan angka.", salin: "CF_AKUN_KOTA" }] });
   return o;
 }

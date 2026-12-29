@@ -17,7 +17,7 @@ test("jam reset", () => {
 });
 test("semua kosong: tidak ada satu angka pun yang dikarang", () => {
   const s = susun({}, T);
-  assert.ok(s.baris.length > 20); assert.ok(s.baris.every(b => b.n === null && b.persen === null && b.cara === "buka" && b.waktu === null)); assert.deepEqual(s.dekat, []); assert.equal(s.kurang.length, 2);
+  assert.ok(s.baris.length > 20); assert.ok(s.baris.every(b => b.n === null && b.persen === null && (b.cara === "buka" || b.cara === "bebas") && b.waktu === null)); assert.deepEqual(s.dekat, []); assert.equal(s.kurang.length, 4);
 });
 test("contoh lengkap: urut dari yang paling dekat habis, tidak ada yang kurang", () => {
   const s = susun(contoh(T), T);
@@ -29,9 +29,23 @@ test("contoh lengkap: urut dari yang paling dekat habis, tidak ada yang kurang",
 test("token belum diisi: Cloudflare dan Firebase kosong, cek foto tetap terbaca, langkahnya muncul", () => {
   const s = susun(contoh(T, false), T);
   assert.ok(s.baris.filter(b => b.grup === "cf" || b.grup === "fb").every(b => b.n === null));
-  assert.equal(s.baris[0].n, 7900); assert.equal(s.kurang.length, 2); assert.match(s.kurang[0].langkah.join(" "), /CF_ANALYTICS_TOKEN/);
+  assert.equal(s.baris[0].n, 7900); assert.equal(s.kurang.length, 5); assert.equal(s.kurang[0].langkah[1].salin, "CF_ANALYTICS_TOKEN");
+  const fb = s.kurang.find(k => k.judul.startsWith("Angka Firebase")); assert.equal(fb.langkah[0].salin, "contoh@contoh.iam.gserviceaccount.com"); assert.equal(fb.langkah.filter(l => l.t && l.link).length, 4);
+  for (const l of s.kurang.flatMap(k => k.langkah)) if (l.t && l.link) assert.ok(l.link[0].startsWith("https://"));
 });
 test("catatan bola dari hari atau bulan lalu dihitung nol lagi", () => {
   const s = susun({ bola: { waktu: T, usage: { date: "2026-12-28", keys: { a: { used: 90, remaining: 10 } } }, tavily: { month: "2026-11", keys: { a: { used: 900 } } } } }, T), f = n => s.baris.find(b => b.nama.startsWith(n));
   assert.equal(f("API-Football").n, 0); assert.equal(f("Tavily").n, 0);
+});
+test("Gemini jurnal dan prediksi: catatan hari lain jadi nol, belum pernah dicatat tetap kosong", () => {
+  const f = (raw, n) => susun(raw, T).baris.find(b => b.nama === n), J = "Gemini di jurnal", P = "Gemini di prediksi bola";
+  assert.equal(f(contoh(T), J).n, 12); assert.equal(f(contoh(T), P).n, 38); assert.match(f(contoh(T), P).info, /^2 /);
+  assert.equal(f({ jurnal: { day: "2026-12-28", n: 9, failed: 9, at: 1 } }, J).n, 0); assert.equal(f({ jurnal: { day: "2026-12-28", n: 9, failed: 9, at: 1 } }, J).info, "");
+  assert.equal(f({ jurnal: {} }, J).n, null); assert.match(f({ jurnal: {} }, J).ket, /jadwal/); assert.match(f({}, J).ket, /menu Jurnal/); assert.ok(!susun({ jurnal: {} }, T).kurang.some(k => /jurnal/.test(k.judul)));
+});
+test("email, akun kota, API Google mati, dan akun Cloudflare yang macet", () => {
+  const e = sisa => susun({ email: { sisa, waktu: T } }, T).baris.find(b => b.nama.startsWith("Email")); assert.deepEqual([e(91).n, e(91).batas, e(1490).n, e(1490).batas, e(0).n], [9, 100, 10, 1500, 100]);
+  const c = contoh(T, false); c.ai.cloudflare = { status: "ok", akun: { kota: { status: "ok", permintaan: 5 } } }; c.ai.firestore = { toko: { status: "mati" } };
+  const s = susun(c, T); assert.equal(s.baris.find(b => b.nama.startsWith("Akun kota")).n, 5); assert.deepEqual(s.kurang.slice(0, 2).map(k => k.judul), ["Angka Cloudflare", "Angka Firebase"]); assert.ok(!s.kurang.some(k => /kota/.test(k.judul)));
+  c.ai.cloudflare.akun = { toko: { status: "gagal" }, wfactory: { status: "ok" } }; assert.equal(susun(c, T).kurang[0].judul, "Angka Cloudflare akun toko");
 });
