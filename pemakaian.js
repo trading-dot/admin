@@ -5,7 +5,7 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 import { STORE, AI_WORKER } from "./insight-config.js";
 import { PAYMENT_API } from "./web-payment-config.js";
-import { susun, angka, jamWib, tglWib, lagi, GRUP } from "./pemakaian-data.js?v=3";
+import { susun, angka, jamWib, tglWib, lagi, GRUP } from "./pemakaian-data.js?v=4";
 import { firebaseConfig as JURNAL } from "./jurnal-firebase-config.js";
 const app = document.querySelector("#app");
 const el = (t, c, ...isi) => { const e = document.createElement(t); if (c) e.className = c; e.append(...isi.filter(x => x !== null && x !== undefined && x !== "")); return e; };
@@ -53,7 +53,7 @@ const persen = p => p > 0 && p < 1 ? "kurang dari 1%" : Math.round(p) + "%";
 const kapanReset = (b, now) => b.resetTeks ? (b.reset ? "Reset t" + b.resetTeks.slice(1) : "Reset: " + b.resetTeks) + (b.berikut ? ", " + lagi(b.berikut - now) : "") : "";
 const pembaruan = (t, now) => !t ? "" : now - t < 9e4 ? "baru saja" : now - t < 864e5 && tglWib(t) === tglWib(now) ? "jam " + jamWib(t) : tglWib(t) + " jam " + jamWib(t);
 function kaki(b, now, tautan = true, cap = true) {
-  const k = el("div", "kaki", !cap ? null : el("span", "cap " + b.cara, CARA[b.cara]), cap && b.waktu ? el("span", "", "Diperbarui " + pembaruan(b.waktu, now)) : null);
+  const k = el("div", "kaki", !cap ? null : el("span", "cap " + b.cara, CARA[b.cara]), cap && b.waktu ? el("span", "", "Diperbarui " + pembaruan(b.waktu, now)) : null, b.akun && tautan ? el("span", "akun", "Login: ", el("b", "", b.akun)) : null);
   if (b.link && tautan) { const a = el("a", "", b.link[1]); a.href = b.link[0]; a.target = "_blank"; a.rel = "noopener"; k.append(a); }
   return k;
 }

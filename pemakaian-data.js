@@ -26,7 +26,8 @@ export const GRUP = [["ai", "AI"], ["kirim", "Ongkir dan email"], ["cf", "Cloudf
 const CF = "https://dash.cloudflare.com/", FBU = p => `https://console.firebase.google.com/project/${p}/usage`, AIS = "https://aistudio.google.com/usage";
 
 const hariPasifik = t => new Intl.DateTimeFormat("en-CA", { timeZone: PASIFIK }).format(t);
-export const PROYEK = [["toko", "Toko", "fvcktherules-store"], ["keuangan", "Keuangan", "keuangan-fvck"], ["jurnal", "Jurnal", "fvck-journal"], ["kota", "Kota", "city-fucktherules"]];
+// Isi keempat: petunjuk akun Google pemilik proyek. Repo ini publik, jadi alamat lengkapnya jangan ditulis di sini.
+export const PROYEK = [["toko", "Toko", "fvcktherules-store", "diasa…tya07"], ["keuangan", "Keuangan", "keuangan-fvck", "diasa…putra07"], ["jurnal", "Jurnal", "fvck-journal", "fvck…3404"], ["kota", "Kota", "city-fucktherules", "joglo…sawah"]];
 
 /* raw: { ai: jawaban fvck-ai /pemakaian, kirim: jawaban fvck-pay /kirim/pemakaian, github: {waktu, repo:{nama:jumlah}}, bola: {usage, tavily, gemini, waktu},
    jurnal: {day, n, failed, at} dari Firestore jurnal ({} kalau belum pernah dicatat), email: {sisa, waktu} dari Apps Script pesanan }.
@@ -75,9 +76,9 @@ export function susun(raw, now) {
   cf("Akun kota (bolasepak)", kota && kota.permintaan, 100000, "permintaan", "Akun terpisah, jatah dan tokennya sendiri.");
 
   // Firebase (paket gratis Spark: 50.000 baca, 20.000 tulis, 20.000 hapus per hari per proyek)
-  for (const [kunci, nama, id] of PROYEK) {
+  for (const [kunci, nama, id, akun] of PROYEK) {
     const d = A.firestore && A.firestore[kunci], x = d && d.status === "ok" ? d : null, l = [FBU(id), "Buka Firebase"];
-    baris("fb", nama + ", baca", { n: x && x.baca, batas: 50000, satuan: "baca", reset: "pasifik", cara: "auto", ket: d && d.status === "tagihan" && !B.some(x => x.tagihan) ? "Google cuma memberi angka ini ke web lain kalau proyeknya berbayar. Di dashboard Firebase bisa dilihat gratis." : nama === "Toko" && x ? "Angka Firebase perkiraan dari Google, telat beberapa menit." : "", tagihan: !!d && d.status === "tagihan", link: l });
+    baris("fb", nama + ", baca", { n: x && x.baca, batas: 50000, satuan: "baca", reset: "pasifik", cara: "auto", ket: d && d.status === "tagihan" && !B.some(x => x.tagihan) ? "Google cuma memberi angka ini ke web lain kalau proyeknya berbayar. Di dashboard Firebase bisa dilihat gratis." : nama === "Toko" && x ? "Angka Firebase perkiraan dari Google, telat beberapa menit." : "", tagihan: !!d && d.status === "tagihan", akun, link: l });
     baris("fb", nama + ", tulis", { n: x && x.tulis, batas: 20000, satuan: "tulis", reset: "pasifik", cara: "auto" });
   }
 
@@ -90,7 +91,7 @@ export function susun(raw, now) {
   const b = raw.bola || {}, hariUtc = new Date(now).toISOString().slice(0, 10), pl = ["https://dashboard.api-football.com", "Buka API-Football"];
   const u = b.usage && b.usage.keys ? Object.values(b.usage.keys) : null, tv = b.tavily && b.tavily.keys ? Object.values(b.tavily.keys) : null;
   baris("bola", "API-Football", { n: u && (b.usage.date === hariUtc ? u.reduce((a, x) => a + (x.remaining >= 0 ? Math.max(0, 100 - x.remaining) : x.used || 0), 0) : 0), batas: 100 * Math.max(1, u ? u.length : 1), satuan: "permintaan", reset: "utc", anggapan: true, cara: "auto", waktu: b.waktu, ket: "Jadwal dan hasil untuk halaman prediksi.", link: pl });
-  baris("bola", "Tavily (pencarian berita)", { n: tv && (b.tavily.month === hariUtc.slice(0, 7) ? tv.reduce((a, x) => a + (x.used || 0), 0) : 0), batas: 1000 * Math.max(1, tv ? tv.length : 1), satuan: "kredit", reset: "bulanUtc", anggapan: true, cara: "hitung", waktu: b.waktu, ket: "Dipakai prediksi bola.", link: ["https://app.tavily.com", "Buka Tavily"] });
+  baris("bola", "Tavily (berita prediksi bola)", { n: tv && (b.tavily.month === hariUtc.slice(0, 7) ? tv.reduce((a, x) => a + (x.used || 0), 0) : 0), batas: 1000 * Math.max(1, tv ? tv.length : 1), satuan: "kredit", reset: "bulanUtc", anggapan: true, cara: "hitung", waktu: b.waktu, ket: "Hanya untuk web prediksi. Berita jurnal tidak memakai Tavily.", link: ["https://app.tavily.com", "Buka Tavily"] });
   baris("bola", "football-data.org", { cara: "bebas", batasTeks: "10 permintaan per menit", resetTeks: "Tiap menit, tidak ada batas harian", ket: "Tidak bisa habis dalam sehari." });
 
   baris("lain", "Cloudinary (foto web)", { cara: "buka", batasTeks: "25 kredit per bulan", resetTeks: "Bulanan, tanggalnya ada di dashboard", ket: "Angkanya butuh kunci induk yang juga bisa menghapus foto, jadi sengaja tidak disambungkan.", link: ["https://console.cloudinary.com", "Buka Cloudinary"] });
@@ -130,7 +131,7 @@ export function kurang(raw) {
     if (mati) o.push({ judul: "Angka Firebase", langkah: [{ t: "Nyalakan Cloud Monitoring API sekali. Gratis, tekan Enable.", link: ["https://console.cloud.google.com/apis/library/monitoring.googleapis.com?project=fvcktherules-store", "Buka Google Cloud"] }, "Tunggu beberapa menit, lalu tekan Perbarui di sini."] });
     else if (p.length) o.push({ judul: "Angka Firebase (" + p.map(x => x[1]).join(", ") + ")", langkah: [
       A.emailSa ? { t: "Salin email akun layanan ini:", salin: A.emailSa } : "Siapkan email akun layanan yang dipakai Worker fvck-ai.",
-      ...p.map(([, nama, id]) => ({ t: nama + ": tekan Grant access, tempel emailnya, pilih peran Monitoring Viewer, lalu Save.", link: ["https://console.cloud.google.com/iam-admin/iam?project=" + id, "Buka izin " + nama] })),
+      ...p.map(([, nama, id, akun]) => ({ t: nama + " (login " + akun + "): tekan Grant access, tempel emailnya, pilih peran Monitoring Viewer, lalu Save.", link: ["https://console.cloud.google.com/iam-admin/iam?project=" + id, "Buka izin " + nama] })),
       "Peran ini hanya bisa membaca angka pemakaian, bukan isi datanya. Kalau sudah dipasang, tunggu beberapa menit lalu tekan Perbarui.", ...jawab(p)] });
     if (gagal.length) o.push({ judul: "Angka Firebase sedang gagal dibaca (" + gagal.map(x => x[1]).join(", ") + ")", langkah: ["Tidak ada yang perlu kamu ubah. Google menjawab dengan kode " + (f[gagal[0][0]].kode || "kosong") + ". Coba tombol Perbarui beberapa menit lagi.", ...jawab(gagal)] });
   }
