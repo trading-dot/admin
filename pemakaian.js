@@ -5,7 +5,7 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 import { STORE, AI_WORKER } from "./insight-config.js";
 import { PAYMENT_API } from "./web-payment-config.js";
-import { susun, angka, jamWib, tglWib, lagi, GRUP } from "./pemakaian-data.js?v=2";
+import { susun, angka, jamWib, tglWib, lagi, GRUP } from "./pemakaian-data.js?v=3";
 import { firebaseConfig as JURNAL } from "./jurnal-firebase-config.js";
 const app = document.querySelector("#app");
 const el = (t, c, ...isi) => { const e = document.createElement(t); if (c) e.className = c; e.append(...isi.filter(x => x !== null && x !== undefined && x !== "")); return e; };

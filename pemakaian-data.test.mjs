@@ -49,3 +49,10 @@ test("email, akun kota, API Google mati, dan akun Cloudflare yang macet", () => 
   const s = susun(c, T); assert.equal(s.baris.find(b => b.nama.startsWith("Akun kota")).n, 5); assert.deepEqual(s.kurang.slice(0, 2).map(k => k.judul), ["Angka Cloudflare", "Angka Firebase"]); assert.ok(!s.kurang.some(k => /kota/.test(k.judul)));
   c.ai.cloudflare.akun = { toko: { status: "gagal" }, wfactory: { status: "ok" } }; assert.equal(susun(c, T).kurang[0].judul, "Angka Cloudflare akun toko");
 });
+test("Firebase butuh tagihan: tidak disuruh memasang izin, barisnya mengarah ke dashboard; gagal dan ditolak dibedakan", () => {
+  const c = contoh(T, true), t = { status: "tagihan", kode: 403 }, fb = s => s.kurang.filter(k => /Firebase/.test(k.judul));
+  c.ai.firestore = { toko: t, keuangan: t, jurnal: t, kota: t }; let s = susun(c, T);
+  assert.equal(fb(s).length, 0); const b = s.baris.find(x => x.nama === "Keuangan, baca"); assert.equal(b.n, null); assert.equal(b.cara, "buka"); assert.equal(s.baris.filter(x => /berbayar/.test(x.ket)).length, 1); assert.match(b.link[0], /keuangan-fvck/);
+  c.ai.firestore = { toko: { status: "gagal", kode: 500 }, keuangan: { status: "ditolak", kode: 403, alasan: "Permission denied" }, jurnal: t, kota: t }; s = susun(c, T);
+  assert.deepEqual(fb(s).map(k => k.judul), ["Angka Firebase (Keuangan)", "Angka Firebase sedang gagal dibaca (Toko)"]); assert.match(fb(s)[1].langkah[0], /500/); assert.equal(fb(s)[0].langkah.at(-1), "Jawaban Google: Permission denied"); assert.equal(fb(s)[1].langkah.length, 1);
+});

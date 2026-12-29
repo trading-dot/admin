@@ -77,7 +77,7 @@ export function susun(raw, now) {
   // Firebase (paket gratis Spark: 50.000 baca, 20.000 tulis, 20.000 hapus per hari per proyek)
   for (const [kunci, nama, id] of PROYEK) {
     const d = A.firestore && A.firestore[kunci], x = d && d.status === "ok" ? d : null, l = [FBU(id), "Buka Firebase"];
-    baris("fb", nama + ", baca", { n: x && x.baca, batas: 50000, satuan: "baca", reset: "pasifik", cara: "auto", ket: nama === "Toko" ? "Angka Firebase perkiraan dari Google, telat beberapa menit." : "", link: l });
+    baris("fb", nama + ", baca", { n: x && x.baca, batas: 50000, satuan: "baca", reset: "pasifik", cara: "auto", ket: d && d.status === "tagihan" && !B.some(x => x.tagihan) ? "Google cuma memberi angka ini ke web lain kalau proyeknya berbayar. Di dashboard Firebase bisa dilihat gratis." : nama === "Toko" && x ? "Angka Firebase perkiraan dari Google, telat beberapa menit." : "", tagihan: !!d && d.status === "tagihan", link: l });
     baris("fb", nama + ", tulis", { n: x && x.tulis, batas: 20000, satuan: "tulis", reset: "pasifik", cara: "auto" });
   }
 
@@ -115,7 +115,7 @@ export function jadwal(now) {
 /* Yang perlu dilakukan pemilik supaya angka yang masih kosong terbaca. Satu langkah = teks, atau { t, link: [alamat, tulisan] }, { t, salin: "teks" }. */
 const RAHASIA = "https://dash.cloudflare.com/?to=/:account/workers/services/view/fvck-ai/production/settings";
 const BUAT_TOKEN = "https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22account_analytics%22%2C%22type%22%3A%22read%22%7D%5D&accountId=%2A&zoneId=all&name=Pemakaian%20Kuota";
-const DOGET = 'function doGet() {\n  return ContentService.createTextOutput(JSON.stringify({ sisa: MailApp.getRemainingDailyQuota() }))\n    .setMimeType(ContentService.MimeType.JSON);\n}';
+const DOGET = "function doGet() {\n  var n = Number(PropertiesService.getScriptProperties().getProperty('EMAIL_' + Utilities.formatDate(new Date(), 'GMT+7', 'yyyyMMdd')) || 0);\n  return ContentService.createTextOutput(JSON.stringify({ sisa: Math.max(0, 100 - n) }))\n    .setMimeType(ContentService.MimeType.JSON);\n}";   // memakai hitungan email yang sudah dicatat skrip pesanan, jadi tidak meminta izin baru
 export function kurang(raw) {
   const o = [], A = raw.ai;
   if (!A) o.push({ judul: "Angka AI, Cloudflare, dan Firebase belum terbaca", langkah: ["Layanan AI di Cloudflare (Worker fvck-ai) belum diperbarui atau sedang tidak bisa dihubungi. Coba tombol Perbarui lagi."] });
@@ -125,12 +125,14 @@ export function kurang(raw) {
       { t: "Buka halaman token. Izinnya sudah terisi, cuma bisa membaca angka pemakaian. Tekan Continue, lalu Create Token, lalu salin tokennya.", link: [BUAT_TOKEN, "Buat token"] },
       { t: "Simpan di Worker fvck-ai, bagian Variables and Secrets, jenis Secret, dengan nama ini. Jangan dikirim lewat chat.", salin: "CF_ANALYTICS_TOKEN", link: [RAHASIA, "Buka Worker fvck-ai"] }] });
     if (macet.length) o.push({ judul: "Angka Cloudflare akun " + macet.join(" dan "), langkah: ["Token Cloudflare belum punya izin untuk akun itu, atau Cloudflare sedang tidak menjawab. Periksa pilihan akun di tokennya."] });
-    const f = A.firestore || {}, p = PROYEK.filter(([k]) => !f[k] || f[k].status !== "ok"), mati = p.some(([k]) => f[k] && f[k].status === "mati");
+    // "tagihan" sengaja tidak masuk daftar: tidak ada langkah gratis yang bisa membukanya, jadi barisnya cukup mengarah ke dashboard.
+    const f = A.firestore || {}, st = k => (f[k] || {}).status, mati = PROYEK.some(([k]) => st(k) === "mati"), gagal = PROYEK.filter(([k]) => st(k) === "gagal"), p = PROYEK.filter(([k]) => !st(k) || st(k) === "ditolak"), jawab = d => { const a = d.map(([k]) => (f[k] || {}).alasan).find(Boolean); return a ? ["Jawaban Google: " + a] : []; };
     if (mati) o.push({ judul: "Angka Firebase", langkah: [{ t: "Nyalakan Cloud Monitoring API sekali. Gratis, tekan Enable.", link: ["https://console.cloud.google.com/apis/library/monitoring.googleapis.com?project=fvcktherules-store", "Buka Google Cloud"] }, "Tunggu beberapa menit, lalu tekan Perbarui di sini."] });
     else if (p.length) o.push({ judul: "Angka Firebase (" + p.map(x => x[1]).join(", ") + ")", langkah: [
       A.emailSa ? { t: "Salin email akun layanan ini:", salin: A.emailSa } : "Siapkan email akun layanan yang dipakai Worker fvck-ai.",
       ...p.map(([, nama, id]) => ({ t: nama + ": tekan Grant access, tempel emailnya, pilih peran Monitoring Viewer, lalu Save.", link: ["https://console.cloud.google.com/iam-admin/iam?project=" + id, "Buka izin " + nama] })),
-      "Peran ini hanya bisa membaca angka pemakaian, bukan isi datanya."] });
+      "Peran ini hanya bisa membaca angka pemakaian, bukan isi datanya. Kalau sudah dipasang, tunggu beberapa menit lalu tekan Perbarui.", ...jawab(p)] });
+    if (gagal.length) o.push({ judul: "Angka Firebase sedang gagal dibaca (" + gagal.map(x => x[1]).join(", ") + ")", langkah: ["Tidak ada yang perlu kamu ubah. Google menjawab dengan kode " + (f[gagal[0][0]].kode || "kosong") + ". Coba tombol Perbarui beberapa menit lagi.", ...jawab(gagal)] });
   }
   if (!raw.kirim) o.push({ judul: "Hitungan cek ongkir", langkah: ["Layanan bayar (Worker fvck-pay) belum diperbarui atau sedang tidak bisa dihubungi. Hitungan mulai berjalan setelah diperbarui."] });
   if (!raw.email) o.push({ judul: "Sisa email pesanan", langkah: [
