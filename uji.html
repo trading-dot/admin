@@ -1,0 +1,3 @@
+<!doctype html><meta charset="utf-8"><title>uji</title><style>body{margin:0;background:#888;display:flex;gap:10px;align-items:flex-start}</style><script>
+const q=new URLSearchParams(location.search),h=q.get('h')||850;(q.get('l')||'1600').split(',').forEach(w=>{const f=document.createElement('iframe');f.src='index.html?'+Math.random()+'#web/'+(q.get('t')||'tema');f.style.cssText=`border:0;flex:none;width:${w}px;height:${h}px`;document.body.append(f)});
+setTimeout(()=>{const k=q.get('klik');if(!k)return;const d=frames[0].document.querySelector('iframe').contentDocument;d.querySelector(k).click()},4000)</script>
