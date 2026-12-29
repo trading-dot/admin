@@ -56,3 +56,9 @@ test("Firebase butuh tagihan: tidak disuruh memasang izin, barisnya mengarah ke 
   c.ai.firestore = { toko: { status: "gagal", kode: 500 }, keuangan: { status: "ditolak", kode: 403, alasan: "Permission denied" }, jurnal: t, kota: t }; s = susun(c, T);
   assert.deepEqual(fb(s).map(k => k.judul), ["Angka Firebase (Keuangan)", "Angka Firebase sedang gagal dibaca (Toko)"]); assert.match(fb(s)[1].langkah[0], /500/); assert.equal(fb(s)[0].langkah.at(-1), "Jawaban Google: Permission denied"); assert.equal(fb(s)[1].langkah.length, 1);
 });
+
+test("tiap proyek Firebase memberi petunjuk akun, tanpa alamat email lengkap (repo ini publik)", () => {
+  const b = susun(contoh(T, true), T).baris.filter(x => x.grup === "fb" && x.link);
+  assert.equal(b.length, 4); assert.equal(new Set(b.map(x => x.akun)).size, 4);
+  for (const x of b) { assert.match(x.akun, /…/); assert.doesNotMatch(x.akun, /@/); }
+});
