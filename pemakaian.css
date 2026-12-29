@@ -1,0 +1,28 @@
+/* pemakaian.css: tema admin yang sama dengan Laporan (insight.css): kertas, kartu putih berbingkai tinta, Inter + Gaegu */
+:root{--ink:#111;--muted:#5f5f5b;--paper:#fbf3fd;--rule:#d6d6d4;--lav:#e6b3ef;--mint:#5be39a;--sun:#ffd51e;--rose:#ff8f7f;--sh:0 3px 0 #111;--font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--fun:'Gaegu','Comic Sans MS',cursive}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 var(--font)}
+#app{max-width:1100px;margin:0 auto;padding:14px 12px 60px}
+h1{margin:0 0 6px;font:700 28px/1.1 var(--fun)}html.embedded h1{display:none}
+h2{margin:0 0 10px;font:700 24px/1.1 var(--fun)}
+.redup{color:var(--muted);font-size:13px;margin:0}
+.atas{display:flex;align-items:center;gap:10px;margin:0 0 14px}.atas p{flex:1}
+.btn{background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:12px;min-height:44px;padding:9px 14px;font:800 13px var(--font);cursor:pointer;box-shadow:0 2px 0 var(--ink)}.btn:active{transform:translateY(2px);box-shadow:none}.btn:disabled{opacity:.55}
+.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #2456c4;outline-offset:2px}
+.kartu{border:2px solid var(--ink);border-radius:16px;background:#fff;padding:14px;box-shadow:var(--sh);margin:0 0 14px;min-width:0}
+.dekat{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 14px}
+.dekat>div{border:2px solid var(--ink);border-radius:16px;padding:12px 14px;background:#fff;box-shadow:var(--sh)}
+.dekat .bahaya{background:#ffd0ca}.dekat .waspada{background:#fff0a8}
+.dekat b{display:block;font-size:13.5px}.dekat strong{display:block;font:700 38px/1 var(--fun);margin:6px 0 8px}.dekat strong small{font:600 13px var(--font);margin-left:8px}.dekat p{margin:8px 0 0;font-size:12.5px}
+.meter{height:12px;border:2px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}.meter i{display:block;height:100%;min-width:3px;background:var(--mint)}.meter.waspada i{background:var(--sun)}.meter.bahaya i{background:var(--rose)}
+.dua{columns:2;column-gap:14px}.dua .kartu{break-inside:avoid;display:inline-block;width:100%}
+.jadwal{list-style:none;margin:0;padding:0}.jadwal li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1.5px dashed var(--rule)}.jadwal li:first-child{border-top:0;padding-top:0}.jadwal li:last-child{padding-bottom:0}
+.jadwal span{grid-column:1;color:#3d3d3a}.jadwal em{grid-row:1;grid-column:2;font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap}.jadwal small{grid-column:1/-1;color:var(--muted);font-size:12.5px}
+.baris{padding:12px 0;border-top:1.5px dashed var(--rule)}.kartu h2+.baris{border-top:0;padding-top:0}.baris:last-child{padding-bottom:0}.umum{padding:0 0 10px}.umum p{margin:0;font-weight:600;font-size:13px}
+.kepala{display:flex;gap:6px 10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}.kepala b{font-size:14px}.kepala span{font-weight:700;font-variant-numeric:tabular-nums}.kepala span small{font-weight:500;font-size:12.5px;color:var(--muted)}
+.baris .meter{margin:7px 0 2px}.baris p{margin:5px 0 0;font-size:12.5px;color:#3d3d3a;overflow-wrap:anywhere}.baris p.reset{color:var(--ink);font-weight:600}
+.kaki{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:7px;font-size:12px;color:var(--muted)}.kaki a{color:var(--ink);font-weight:700;padding:6px 0;margin-left:auto}
+.cap{display:inline-block;padding:1px 9px;border:1.5px solid var(--ink);border-radius:99px;font-weight:700;color:var(--ink);background:var(--mint)}.cap.hitung{background:var(--lav)}.cap.buka{background:#eeeeec}
+.sambung{background:#fff}.sambung details{border-top:1.5px dashed var(--rule);padding:4px 0}.sambung summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}.sambung ol{margin:0 0 10px;padding-left:20px}.sambung li{margin:4px 0;overflow-wrap:anywhere}
+.arti{display:grid;gap:6px;margin:0;font-size:12.5px;color:#3d3d3a}
+@media(max-width:760px){.dekat{grid-template-columns:1fr}.dua{columns:1}.dekat strong{font-size:34px}}

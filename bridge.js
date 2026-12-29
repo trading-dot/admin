@@ -27,6 +27,10 @@
       go: function (t) { if (window.insightTab) window.insightTab(t); },
       ok: function (t) { return window.__insightTab === t; }
     },
+    pemakaian: {
+      go: function (t) { if (window.pemakaianTab) window.pemakaianTab(t); },
+      ok: function (t) { return window.__pemakaianTab === t; }
+    },
     kota: {
       go: function (t) { if (window.kotaTab) window.kotaTab(t); },
       ok: function (t) { return window.__kotaTab === t; }

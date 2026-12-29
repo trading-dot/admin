@@ -7,7 +7,7 @@ Admin gabungan FVCKTHERULES: **satu login**, satu menu yang dikelompokkan per pe
 | Jualan | Beranda (`insight/utama`), Order, Pengiriman (`web/kirim`), Rekap Pesanan, Kabar Pre Order (`web/lacak`), Pelanggan |
 | Toko | Produk, Aksesoris, Stok, Tabel Ukuran (`web/ukuran`), Voucher, Urutan Produk (`web/tata`), Banner, Galeri Toko |
 | Keuangan | Ringkasan Kas (`keuangan/dash`), Pemasukan, Pengeluaran, Laba Kaos, Ongkir |
-| Laporan | Laporan Lengkap (`insight/ringkasan`), Pengunjung, Aktivitas Pengunjung, Tanya AI |
+| Laporan | Laporan Lengkap (`insight/ringkasan`), Pengunjung, Aktivitas Pengunjung, Tanya AI, Pemakaian Kuota (`pemakaian/kuota`) |
 | Jurnal | Ringkasan Jurnal, Cek Tulisan AI, Artikel, Diskusi, Atur Jurnal |
 | Kota & Game | Progres di Kota, Sorotan Kota, Foto Kota, Dinding dan Stiker Kota/Game, Musik Game |
 | Kantor AI | tautan ke https://ai.fucktherules.my.id |
