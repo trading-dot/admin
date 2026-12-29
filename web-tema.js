@@ -5,7 +5,7 @@ import { listenTema, saveTema } from './web-firebase.js?v=20261233';
 const $ = id => document.getElementById(id);
 const TOKO = 'https://fucktherules.my.id/', JURNAL = 'https://jurnal-fucktherules.my.id/';
 const TEMA = [
-    ['default', 'Default', 'Tampilan yang sekarang: hijau, ungu, kartu bulat, huruf tulisan tangan.'],
+    ['default', 'Default', 'Tampilan asli: hijau, ungu, kartu bulat, huruf tulisan tangan.'],
     ['warna', 'Warna', 'Satu layar satu warna, nama produk raksasa di belakang kaosnya.'],
     ['angin', 'Angin', 'Langit biru muda, huruf tipis miring, banyak ruang kosong.'],
     ['lapang', 'Lapang', 'Banner selebar layar, latar putih, produk tanpa kotak.'],
