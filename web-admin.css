@@ -403,7 +403,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .toast {
     position: fixed; top: -90px; left: 50%; transform: translateX(-50%);
     background: var(--ink); color: var(--sun); border: 2px solid var(--sun); padding: 10px 20px; border-radius: var(--pill);
-    font-family: var(--font-ui); font-size: 13.5px; font-weight: 700; text-transform: none; box-shadow: 0 5px 0 rgba(0,0,0,.2); max-width: calc(100vw - 32px);
+    font-family: var(--font-ui); font-size: 13.5px; font-weight: 700; text-transform: none; box-shadow: 0 5px 0 rgba(0,0,0,.2); width: max-content; max-width: calc(100vw - 32px);
     transition: top .4s cubic-bezier(.175,.885,.32,1.275); z-index: 99999; text-align: center;
 }
 .toast.show { top: 16px; }

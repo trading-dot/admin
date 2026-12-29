@@ -100,7 +100,8 @@ window.showToast = (msg, isErr = false) => {
     t.innerText = msg;
     t.className = 'toast' + (isErr ? ' err' : '');
     t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2500);
+    clearTimeout(showToast.t);
+    showToast.t = setTimeout(() => t.classList.remove('show'), Math.max(2500, String(msg).length * 60));   // pesan panjang tampil lebih lama
 };
 
 // ===== TABS =====
@@ -872,20 +873,56 @@ window.openModalProduk = () => {
     document.getElementById('pDPMode').value = ''; document.getElementById('pDPVal').value = '';
     document.getElementById('pKode').value = '';
     toggleKodeProduk();
-    document.getElementById('prevThumb').style.display = 'none';
-    document.getElementById('prevDesain').style.display = 'none'; document.getElementById('inputDesain').value = ''; hapusDesainFlag = false;
-    [0,1,2,3,4].forEach(i => {
-        const img = document.getElementById('prevDet'+i);
-        img.src = '';
-        img.style.display = 'none';
-    });
+    isiFoto('');
     document.getElementById('modalProduk').classList.add('show');
 };
 
 window.closeModalProduk = () => { document.getElementById('modalProduk').classList.remove('show'); };
 
-let hapusDesainFlag = false;
-window.hapusDesain = () => { hapusDesainFlag = true; const d = document.getElementById('prevDesain'); d.src = ''; d.style.display = 'none'; document.getElementById('inputDesain').value = ''; };
+// ===== FOTO DI FORM PRODUK & AKSESORIS =====
+// x = '' (produk: inputThumb, prevThumb, ...) atau 'Ak' (aksesoris: inputAkThumb, ...)
+const FOTO_DETAIL = [0, 1, 2, 3, 4];
+const hapusDesainFlag = {};
+const formFoto = { '': 0, Ak: 0 };      // naik setiap form dibuka, supaya simpanan yang masih berjalan tidak menutup form berikutnya
+function setFoto(x, slot, url) {
+    document.getElementById('input' + x + slot).value = '';
+    const img = document.getElementById('prev' + x + slot);
+    img.src = url || ''; img.style.display = url ? 'block' : 'none';
+}
+// Dipanggil setiap form dibuka. Pilihan file dari form sebelumnya WAJIB dikosongkan: kalau tertinggal,
+// file itu diunggah lagi saat simpan berikutnya dan menimpa foto yang sudah ada.
+function isiFoto(x, p = {}) {
+    formFoto[x]++; hapusDesainFlag[x] = false;
+    setFoto(x, 'Thumb', p.thumbnail); setFoto(x, 'Desain', p.desain);
+    FOTO_DETAIL.forEach(i => setFoto(x, 'Det' + i, (p.details || [])[i]));
+}
+const hapusDesainForm = x => { hapusDesainFlag[x] = true; setFoto(x, 'Desain', ''); };
+window.hapusDesain = () => hapusDesainForm('');
+window.hapusDesainAks = () => hapusDesainForm('Ak');
+// File yang dipilih di form, dicatat sebelum ada proses menunggu
+function pilihanFoto(x) {
+    const file = slot => document.getElementById('input' + x + slot).files[0];
+    return { form: formFoto[x], thumb: file('Thumb'), desain: file('Desain'), hapusDesain: hapusDesainFlag[x], detail: FOTO_DETAIL.map(i => file('Det' + i)) };
+}
+async function unggahFoto(file, nama) {
+    const url = await uploadGambar(file, 'produk');
+    if (!url) throw new Error(`${nama} gagal diunggah${file.size > 10 * 1024 * 1024 ? ' (ukurannya lebih dari 10 MB)' : ''}. Belum ada yang disimpan, pilih ulang fotonya lalu tekan Simpan lagi`);
+    return url;
+}
+// Mengunggah lalu mengembalikan HANYA kolom foto yang diganti. Satu foto gagal = error, tidak ada yang disimpan.
+// ambil() = daftar terbaru dari database, supaya foto yang ditambah dari perangkat lain tidak tertimpa.
+async function fotoBaru(pilih, id, ambil) {
+    const out = id ? {} : { thumbnail: '', desain: '', details: [] };
+    if (pilih.thumb) out.thumbnail = await unggahFoto(pilih.thumb, 'Foto thumbnail');
+    if (pilih.desain) out.desain = await unggahFoto(pilih.desain, 'Gambar desain'); else if (pilih.hapusDesain) out.desain = '';
+    if (pilih.detail.some(Boolean)) {
+        const baru = [];
+        for (const i of FOTO_DETAIL) if (pilih.detail[i]) baru[i] = await unggahFoto(pilih.detail[i], 'Foto detail ' + (i + 1));
+        const lama = id ? ((await ambil()).find(p => p.id === id)?.details || []) : [];
+        out.details = FOTO_DETAIL.map(i => baru[i] || lama[i]).filter(Boolean);
+    }
+    return out;
+}
 
 window.editProduk = (id) => {
     const p = allProduk.find(x => x.id === id);
@@ -906,18 +943,7 @@ window.editProduk = (id) => {
     document.getElementById('pKode').value = p.kodePrefix || '';
     toggleKodeProduk();
 
-    const thumb = document.getElementById('prevThumb');
-    if (p.thumbnail) { thumb.src = p.thumbnail; thumb.style.display = 'block'; }
-    const des = document.getElementById('prevDesain'); document.getElementById('inputDesain').value = ''; hapusDesainFlag = false;
-    if (p.desain) { des.src = p.desain; des.style.display = 'block'; } else { des.src = ''; des.style.display = 'none'; }
-
-    const details = p.details || [];
-    [0,1,2,3,4].forEach(i => {
-        const img = document.getElementById('prevDet'+i);
-        if (details[i]) { img.src = details[i]; img.style.display = 'block'; }
-        else { img.src = ''; img.style.display = 'none'; }
-    });
-
+    isiFoto('', p);
     document.getElementById('modalProduk').classList.add('show');
 };
 
@@ -962,29 +988,11 @@ window.saveProdukData = async () => {
     btn.disabled = true;
     btn.innerText = 'Menyimpan...';
 
+    // Isi form dicatat dulu semua: selama foto diunggah, form bisa saja ditutup dan dipakai untuk produk lain.
+    const id = editingProdukId, foto = pilihanFoto('');
     try {
-        let thumbnailURL = editingProdukId ? (allProduk.find(x => x.id === editingProdukId)?.thumbnail || '') : '';
-        const thumbFile = document.getElementById('inputThumb').files[0];
-        if (thumbFile) thumbnailURL = await uploadGambar(thumbFile, 'produk');
-
-        let desainURL = editingProdukId ? (allProduk.find(x => x.id === editingProdukId)?.desain || '') : '';
-        const desainFile = document.getElementById('inputDesain').files[0];
-        if (desainFile) { const u = await uploadGambar(desainFile, 'produk'); if (u) desainURL = u; } else if (hapusDesainFlag) desainURL = '';
-
-        const details = [];
-        const existing = editingProdukId ? (allProduk.find(x => x.id === editingProdukId)?.details || []) : [];
-        for (let i = 0; i < 5; i++) {
-            const file = document.getElementById('inputDet'+i).files[0];
-            if (file) {
-                const url = await uploadGambar(file, 'produk');
-                if (url) details.push(url);
-            } else if (existing[i]) {
-                details.push(existing[i]);
-            }
-        }
-
         const data = {
-            order: editingProdukId ? (allProduk.find(x => x.id === editingProdukId)?.order ?? 0) : Date.now(),
+            order: id ? (allProduk.find(x => x.id === id)?.order ?? 0) : Date.now(),
             nama: document.getElementById('pNama').value,
             harga: document.getElementById('pHarga').value,
             badge: document.getElementById('pBadge').value,
@@ -996,25 +1004,23 @@ window.saveProdukData = async () => {
             showcase: document.getElementById('pShowcase').value,
             dpAllowed: document.getElementById('pDP').value,
             ...dpMinForm('p'),
-            kodePrefix: bersihkanPrefix(document.getElementById('pKode').value),
-            thumbnail: thumbnailURL,
-            desain: desainURL,
-            details
+            kodePrefix: bersihkanPrefix(document.getElementById('pKode').value)
         };
+        Object.assign(data, await fotoBaru(foto, id, getProduk));
 
-        if (editingProdukId) {
-            await updateProduk(editingProdukId, data);
+        if (id) {
+            await updateProduk(id, data);
             showToast('Produk diupdate ✓');
         } else {
             await saveProduk(data);
             showToast('Produk ditambahkan ✓');
         }
 
-        closeModalProduk();
+        if (formFoto[''] === foto.form) closeModalProduk();
         await loadProduk();
     } catch (err) {
         console.error(err);
-        showToast('Gagal simpan!', true);
+        showToast('Gagal simpan: ' + errMsg(err), true);
     }
     btn.disabled = false;
     btn.innerText = 'Simpan';
@@ -1109,18 +1115,6 @@ window.addEventListener('DOMContentLoaded', () => {
     const h = document.getElementById('akHarga'); if (h) h.addEventListener('input', e => { e.target.value = formatHarga(e.target.value); });
 });
 
-let hapusDesainAksFlag = false;
-window.hapusDesainAks = () => { hapusDesainAksFlag = true; const d = document.getElementById('prevAkDesain'); d.src = ''; d.style.display = 'none'; document.getElementById('inputAkDesain').value = ''; };
-function aksResetFoto(details = [], thumb = '', desain = '') {
-    const ds = document.getElementById('prevAkDesain'); document.getElementById('inputAkDesain').value = ''; hapusDesainAksFlag = false;
-    if (desain) { ds.src = desain; ds.style.display = 'block'; } else { ds.src = ''; ds.style.display = 'none'; }
-    const t = document.getElementById('prevAkThumb'); document.getElementById('inputAkThumb').value = '';
-    if (thumb) { t.src = thumb; t.style.display = 'block'; } else { t.src = ''; t.style.display = 'none'; }
-    [0, 1, 2, 3, 4].forEach(i => {
-        const img = document.getElementById('prevAkDet' + i); document.getElementById('inputAkDet' + i).value = '';
-        if (details[i]) { img.src = details[i]; img.style.display = 'block'; } else { img.src = ''; img.style.display = 'none'; }
-    });
-}
 window.openModalAksesoris = () => {
     editingAksId = null; akStokAwal = null;
     document.getElementById('modalAksesorisTitle').innerText = 'Tambah aksesoris';
@@ -1135,7 +1129,7 @@ window.openModalAksesoris = () => {
     document.getElementById('akShowcase').value = 'yes';
     document.getElementById('akBesar').checked = false;
     document.getElementById('akKode').value = '';
-    aksResetFoto();
+    isiFoto('Ak');
     toggleAksesorisForm();
     document.getElementById('modalAksesoris').classList.add('show');
 };
@@ -1158,7 +1152,7 @@ window.editAksesoris = (id) => {
     document.getElementById('akShowcase').value = p.showcase || 'yes';
     document.getElementById('akBesar').checked = !!p.besar;
     document.getElementById('akKode').value = p.kodePrefix || '';
-    aksResetFoto(p.details || [], p.thumbnail || '', p.desain || '');
+    isiFoto('Ak', p);
     toggleAksesorisForm();
     document.getElementById('modalAksesoris').classList.add('show');
 };
@@ -1179,23 +1173,9 @@ window.saveAksesorisData = async () => {
     }
     const btn = document.getElementById('btnSaveAksesoris');
     btn.disabled = true; btn.innerText = 'Menyimpan...';
+    const idLama = editingAksId, stokLama = akStokAwal, foto = pilihanFoto('Ak');   // dicatat dulu, sama seperti produk
     try {
-        const lama = editingAksId ? allAks.find(x => x.id === editingAksId) : null;
-        let thumbnailURL = lama?.thumbnail || '';
-        const thumbFile = document.getElementById('inputAkThumb').files[0];
-        if (thumbFile) { const u = await uploadGambar(thumbFile, 'produk'); if (u) thumbnailURL = u; }
-
-        let desainURL = lama?.desain || '';
-        const desainFile = document.getElementById('inputAkDesain').files[0];
-        if (desainFile) { const u = await uploadGambar(desainFile, 'produk'); if (u) desainURL = u; } else if (hapusDesainAksFlag) desainURL = '';
-
-        const details = [], existing = lama?.details || [];
-        for (let i = 0; i < 5; i++) {
-            const file = document.getElementById('inputAkDet' + i).files[0];
-            if (file) { const url = await uploadGambar(file, 'produk'); if (url) details.push(url); }
-            else if (existing[i]) details.push(existing[i]);
-        }
-
+        const lama = idLama ? allAks.find(x => x.id === idLama) : null;
         const data = {
             order: lama ? (lama.order ?? 0) : Date.now(),
             nama,
@@ -1207,23 +1187,21 @@ window.saveAksesorisData = async () => {
             ...dpMinForm('ak'),
             showcase: document.getElementById('akShowcase').value,
             besar: document.getElementById('akBesar').checked,
-            kodePrefix: bersihkanPrefix(document.getElementById('akKode').value),
-            thumbnail: thumbnailURL,
-            desain: desainURL,
-            details
+            kodePrefix: bersihkanPrefix(document.getElementById('akKode').value)
         };
+        Object.assign(data, await fotoBaru(foto, idLama, getAksesoris));
 
-        let id = editingAksId;
+        let id = idLama;
         if (id) { await updateAksesoris(id, data); }
         else { id = await saveAksesoris(data); }
 
         // stok: hanya ditulis kalau angkanya memang diubah di form ini
-        if (stokBaru !== undefined && (!editingAksId || stokBaru !== akStokAwal)) {
+        if (stokBaru !== undefined && (!idLama || stokBaru !== stokLama)) {
             try { await adminSimpanStokAks(id, stokBaru); }
             catch (e) { console.error(e); showToast('Aksesoris tersimpan, stok gagal: ' + errMsg(e), true); }
         }
-        showToast(editingAksId ? 'Aksesoris diupdate ✓' : 'Aksesoris ditambahkan ✓');
-        closeModalAksesoris();
+        showToast(idLama ? 'Aksesoris diupdate ✓' : 'Aksesoris ditambahkan ✓');
+        if (formFoto.Ak === foto.form) closeModalAksesoris();
         await loadAksesoris();
     } catch (err) {
         console.error(err);
@@ -1430,6 +1408,7 @@ window.openModalBanner = () => {
     document.getElementById('bTitle').value = '';
     document.getElementById('bSub').value = '';
     document.getElementById('bLink').value = '';
+    document.getElementById('inputBanner').value = '';
     document.getElementById('prevBanner').src = '';
     document.getElementById('prevBanner').style.display = 'none';
     document.getElementById('modalBanner').classList.add('show');
@@ -1445,6 +1424,7 @@ window.editBanner = (id) => {
     document.getElementById('bTitle').value = b.title || '';
     document.getElementById('bSub').value = b.subtitle || '';
     document.getElementById('bLink').value = b.link || '';
+    document.getElementById('inputBanner').value = '';   // jangan bawa file dari banner sebelumnya
     if(b.image) {
         document.getElementById('prevBanner').src = b.image;
         document.getElementById('prevBanner').style.display = 'block';
