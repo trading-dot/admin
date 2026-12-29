@@ -94,7 +94,10 @@ export function susun(raw, now) {
   baris("bola", "Tavily (berita prediksi bola)", { n: tv && (b.tavily.month === hariUtc.slice(0, 7) ? tv.reduce((a, x) => a + (x.used || 0), 0) : 0), batas: 1000 * Math.max(1, tv ? tv.length : 1), satuan: "kredit", reset: "bulanUtc", anggapan: true, cara: "hitung", waktu: b.waktu, ket: "Hanya untuk web prediksi. Berita jurnal tidak memakai Tavily.", link: ["https://app.tavily.com", "Buka Tavily"] });
   baris("bola", "football-data.org", { cara: "bebas", batasTeks: "10 permintaan per menit", resetTeks: "Tiap menit, tidak ada batas harian", ket: "Tidak bisa habis dalam sehari." });
 
-  baris("lain", "Cloudinary (foto web)", { cara: "buka", batasTeks: "25 kredit per bulan", resetTeks: "Bulanan, tanggalnya ada di dashboard", ket: "Angkanya butuh kunci induk yang juga bisa menghapus foto, jadi sengaja tidak disambungkan.", link: ["https://console.cloudinary.com", "Buka Cloudinary"] });
+  // Dua akun Cloudinary, kuotanya terpisah. Petunjuk login disamarkan dengan alasan yang sama seperti PROYEK di atas.
+  const awan = (nama, ket, akun) => baris("lain", nama, { cara: "buka", batasTeks: "25 kredit", resetTeks: "tidak ada tanggalnya, yang dihitung 30 hari terakhir", ket, akun, link: ["https://console.cloudinary.com", "Buka Cloudinary"] });
+  awan("Cloudinary toko (dfbxrouwf)", "Foto produk, galeri, banner, logo, dan bukti bayar pelanggan. Angkanya butuh kunci induk yang juga bisa menghapus foto, jadi sengaja tidak disambungkan.", "ainin…rj22");
+  awan("Cloudinary Gloriam (dpkmdjfbt)", "Foto kota dan galeri web Gloriam.", "gloriam…stand");
 
   for (const x of B) {
     x.persen = x.n !== null && x.batas ? Math.min(100, x.n / x.batas * 100) : null;

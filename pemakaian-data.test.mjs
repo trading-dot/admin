@@ -62,3 +62,7 @@ test("tiap proyek Firebase memberi petunjuk akun, tanpa alamat email lengkap (re
   assert.equal(b.length, 4); assert.equal(new Set(b.map(x => x.akun)).size, 4);
   for (const x of b) { assert.match(x.akun, /…/); assert.doesNotMatch(x.akun, /@/); }
 });
+test("Cloudinary: dua akun dengan petunjuk login, alamat email lengkap tidak ikut tertulis", () => {
+  const c = susun({}, T).baris.filter(b => b.nama.startsWith("Cloudinary")); assert.equal(c.length, 2);
+  assert.ok(c.every(b => b.akun.includes("…") && b.n === null)); assert.ok(!/@/.test(JSON.stringify(susun({}, T).baris)));
+});
