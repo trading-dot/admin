@@ -19,6 +19,7 @@ const MENU = [
     ["web", "ukuran", "Tabel Ukuran", "fa-ruler", "panduan ukuran lebar panjang cm size chart"],
     ["web", "voucher", "Voucher", "fa-ticket-alt", "diskon promo kode gratis ongkir"],
     ["web", "tata", "Urutan Produk", "fa-arrows-up-down", "tata letak susun posisi"],
+    ["web", "tema", "Tema Web", "fa-palette", "tampilan desain template warna angin lapang default ganti"],
     ["web", "banner", "Banner", "fa-flag", "gambar depan homepage slider teks"],
     ["web", "galeri", "Galeri Toko", "fa-images", "foto"] ] },
   { id: "uang", label: "Keuangan", open: true, items: [

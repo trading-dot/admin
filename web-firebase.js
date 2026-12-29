@@ -567,6 +567,19 @@ export function listenTabelUkuran(cb, onErr) {
 }
 export async function saveTabelUkuran(baris) { await setDoc(doc(adminDb, "settings", "tabelUkuran"), { baris, updatedAt: new Date().toISOString() }); return true; }
 
+/* ============== TEMA WEB (tampilan toko dan jurnal) ==============
+   Dokumen settings/tema: { aktif: 'default' | 'warna' | 'angin' | 'lapang' }. Toko dan jurnal membacanya sendiri.
+   Belum ada / nilainya tidak dikenal -> Default, sama seperti di toko dan jurnal. */
+export const TEMA_WEB = ['default', 'warna', 'angin', 'lapang'];
+export function listenTema(cb, onErr) {
+    return onSnapshot(doc(adminDb, "settings", "tema"), d => { if (!d.exists() && d.metadata.fromCache) return; const t = (d.data() || {}).aktif; cb(TEMA_WEB.includes(t) ? t : 'default'); }, onErr);
+}
+export async function saveTema(aktif) {
+    if (!TEMA_WEB.includes(aktif)) throw new Error('Tema tidak dikenal');
+    await setDoc(doc(adminDb, "settings", "tema"), { aktif, updatedAt: new Date().toISOString() });
+    return true;
+}
+
 /* ============== VOUCHER ============== */
 export async function saveVoucher(data) { await addDoc(collection(adminDb, "vouchers"), { ...data, createdAt: new Date().toISOString() }); return true; }
 export async function deleteVoucher(id) { await deleteDoc(doc(adminDb, "vouchers", id)); return true; }
