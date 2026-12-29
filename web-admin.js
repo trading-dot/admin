@@ -34,6 +34,8 @@ let allPelunasan = [];
 let allPoTrack = [];
 const pelByOrder = () => Object.fromEntries(allPelunasan.map(p => [p.orderId, p]));
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Foto Cloudinary diminta seukuran tampilnya (sama dengan `gambar` di toko, jadi ukurannya sudah tersedia). Foto asli 1-3 MB, versi 600 px sekitar 40 KB.
+const fotoKecil = (url, lebar = 600) => String(url || '').replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?=v\d+\/)/, `$1f_auto,q_auto,c_limit,w_${lebar}/`);
 const rp = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
 
 let ordersReady = false, produkReady = false, ordersError = '';   // dipakai tab Rekap Pesanan & Pengiriman
@@ -679,7 +681,7 @@ function stokCardHTML(p) {
         </tr>`).join('') : `<tr><td colspan="${STOK_SIZES.length + 2}" class="stok-kosong">Isi dulu daftar WARNA di Edit Produk.</td></tr>`;
     return `
         <div class="stok-head">
-            <img src="${esc(p.thumbnail || '')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+            <img src="${esc(fotoKecil(p.thumbnail))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
             <div style="min-width:0;flex:1">
                 <div class="produk-name">${esc(p.nama)}</div>
                 <div class="stok-meta"><span class="produk-badge badge-${esc(p.badge)}">${esc(teksBadge(p))}</span> ${chip}</div>
@@ -826,7 +828,7 @@ function renderProduk() {
         <div class="produk-grid">
             ${sortedProduk.map(p => `
             <div class="produk-card">
-                <img src="${p.thumbnail || ''}" loading="lazy" alt="" onerror="this.style.visibility='hidden'">
+                <img src="${esc(fotoKecil(p.thumbnail))}" loading="lazy" alt="" onerror="this.style.visibility='hidden'">
                 <div class="produk-info">
                     <div class="produk-badge badge-${p.badge}">${esc(teksBadge(p))}</div>
                     <div class="produk-name">${p.nama}</div>
@@ -887,7 +889,7 @@ const formFoto = { '': 0, Ak: 0 };      // naik setiap form dibuka, supaya simpa
 function setFoto(x, slot, url) {
     document.getElementById('input' + x + slot).value = '';
     const img = document.getElementById('prev' + x + slot);
-    img.src = url || ''; img.style.display = url ? 'block' : 'none';
+    img.src = fotoKecil(url); img.style.display = url ? 'block' : 'none';
 }
 // Dipanggil setiap form dibuka. Pilihan file dari form sebelumnya WAJIB dikosongkan: kalau tertinggal,
 // file itu diunggah lagi saat simpan berikutnya dan menimpa foto yang sudah ada.
@@ -1089,7 +1091,7 @@ function renderAksesoris() {
         <div class="produk-grid">
             ${sorted.map(p => `
             <div class="produk-card">
-                <img src="${esc(p.thumbnail || '')}" loading="lazy" alt="" onerror="this.style.visibility='hidden'">
+                <img src="${esc(fotoKecil(p.thumbnail))}" loading="lazy" alt="" onerror="this.style.visibility='hidden'">
                 <div class="produk-info">
                     <div class="produk-badge badge-${esc(p.badge)}">${esc(teksBadge(p))}</div>
                     <div class="produk-name">${esc(p.nama)}</div>
@@ -1241,7 +1243,7 @@ function stokAksCardHTML(p) {
     const cls = q === null ? '' : q <= 0 ? 'habis' : q <= STOK_TIPIS ? 'tipis' : '';
     return `
         <div class="stok-head">
-            <img src="${esc(p.thumbnail || '')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+            <img src="${esc(fotoKecil(p.thumbnail))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
             <div style="min-width:0;flex:1">
                 <div class="produk-name">${esc(p.nama)}</div>
                 <div class="stok-meta"><span class="produk-badge badge-${esc(p.badge)}">${esc(teksBadge(p))}</span> ${chip}</div>
@@ -1306,7 +1308,7 @@ function renderGaleri() {
     const grid = document.getElementById('galeriGrid');
     grid.innerHTML = allGaleri.map(g => `
         <div class="galeri-item">
-            <img src="${g.url}" loading="lazy">
+            <img src="${esc(fotoKecil(g.url))}" loading="lazy">
             <div class="galeri-del" onclick="hapusGaleri('${g.id}')"><i class="fas fa-times"></i></div>
             <div class="galeri-move">
                 <button onclick="moveGaleriUp('${g.id}')">↑</button>
@@ -1388,7 +1390,7 @@ function renderBanners() {
     }
     list.innerHTML = `<div class="produk-grid">` + allBanners.map((b, i) => `
         <div class="produk-card">
-            <img src="${b.image}" loading="lazy" alt="" style="aspect-ratio: 16/9;">
+            <img src="${esc(fotoKecil(b.image, 1200))}" loading="lazy" alt="" style="aspect-ratio: 16/9;">
             <div class="produk-info">
                 <div class="produk-name">${b.title || 'Tanpa Judul'}</div>
                 <div class="produk-actions" style="margin-top:12px;">
@@ -1426,7 +1428,7 @@ window.editBanner = (id) => {
     document.getElementById('bLink').value = b.link || '';
     document.getElementById('inputBanner').value = '';   // jangan bawa file dari banner sebelumnya
     if(b.image) {
-        document.getElementById('prevBanner').src = b.image;
+        document.getElementById('prevBanner').src = fotoKecil(b.image, 1200);
         document.getElementById('prevBanner').style.display = 'block';
     }
     document.getElementById('modalBanner').classList.add('show');
@@ -2051,7 +2053,7 @@ function renderTL() {
         return `
         <div class="produk-card tl-card ${isBaru ? 'baru' : ''}">
             <div class="tl-no">${i + 1}</div>
-            <img src="${esc(p.thumbnail || '')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+            <img src="${esc(fotoKecil(p.thumbnail))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
             <div class="produk-info">
                 <div class="produk-badge badge-${badge}">${esc(teksBadge(p))}</div>
                 <div class="produk-name">${esc(p.nama)}</div>
