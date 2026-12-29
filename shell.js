@@ -3,7 +3,7 @@ import { onSession, loginEmail, loginGoogle, logoutAll, email } from "./auth.js"
 // ====== Struktur menu ======
 // Dikelompokkan menurut pekerjaan, bukan menurut asal panelnya. Tiap baris: [panel, tab, nama di menu, ikon, kata bantu pencarian].
 // panel + tab = alamat (#panel/tab) dan tidak boleh diubah: dipakai tautan antar panel dan bookmark.
-const PANEL = { insight: "insight.html", web: "web.html", jurnal: "jurnal.html", keuangan: "keuangan.html", kota: "kota.html", game: "game.html" };
+const PANEL = { insight: "insight.html", web: "web.html", jurnal: "jurnal.html", keuangan: "keuangan.html", kota: "kota.html", game: "game.html", pemakaian: "pemakaian.html" };
 const MENU = [
   { id: "jualan", label: "Jualan", open: true, items: [
     ["insight", "utama", "Beranda", "fa-house", "utama ringkasan hari ini tugas kunjungan omzet"],
@@ -31,7 +31,8 @@ const MENU = [
     ["insight", "ringkasan", "Laporan Lengkap", "fa-chart-pie", "ringkasan grafik penjualan"],
     ["insight", "pengunjung", "Pengunjung", "fa-chart-line", "kunjungan statistik traffic"],
     ["insight", "aktivitas", "Aktivitas Pengunjung", "fa-shoe-prints", "pelanggan perangkat kalender"],
-    ["insight", "ai", "Tanya AI", "fa-robot", "chat agen"] ] },
+    ["insight", "ai", "Tanya AI", "fa-robot", "chat agen"],
+    ["pemakaian", "kuota", "Pemakaian Kuota", "fa-gauge-high", "token ai ongkir cloudflare firebase github reset jatah limit"] ] },
   { id: "jurnal", label: "Jurnal", items: [
     ["jurnal", "overview", "Ringkasan Jurnal", "fa-newspaper", "overview"],
     ["jurnal", "review", "Cek Tulisan AI", "fa-list-check", "ai review draf"],
