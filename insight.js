@@ -4,7 +4,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, collection, getDocs, getDoc, doc, query, where, orderBy, limit, getCountFromServer, onSnapshot } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { STORE, JURNAL, KEU, AI_WORKER, SITES } from "./insight-config.js";
 import { CITY, cityReady } from "./kota-config.js";
-import * as C from "./insight-calc.js?v=7";
+import * as C from "./insight-calc.js?v=8";
 
 const $ = s => document.querySelector(s), app = $("#app");
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -253,7 +253,7 @@ function vRingkasan() {
 }
 
 /* ---------- AI: Kantor mini + chat + hasil agen (terhubung dengan Kantor AI lewat Worker yang sama) ---------- */
-const AI = { chats: [], cur: null, busy: false, ro: true, check: false, loaded: false, ag: null, sel: null, work: {}, tab: "akt", feed: {}, local: [], t0: 0, timer: null, poll: null };
+const AI = { chats: [], cur: null, busy: false, ro: true, check: false, loaded: false, ag: null, sel: null, work: {}, hal: "chat", kru: [], tab: "akt", feed: {}, local: [], t0: 0, timer: null, poll: null };
 const PROMPTS = ["Penjualan sepi, gimana strategimu", "Ringkas order hari ini", "Order yang belum lunas", "Stok yang menipis", "Laporan keuangan bulan ini", "Ide konten IG minggu ini"];
 const ROUTE = [[/pemasaran|marketing|promosi|iklan|strategi|sepi|campaign|kampanye|jualan|laris/i, ["PEMASARAN", "KONTEN IG"]], [/konten|\big\b|instagram|caption|postingan|reels|tiktok|upload/i, ["KONTEN IG", "CREATIVE"]], [/desain|visual|poster|kreatif|creative|gambar|foto/i, ["CREATIVE"]], [/stok|kirim|pengiriman|resi|ekspedisi|gudang|logistik|paket/i, ["LOGISTIK"]], [/keuangan|\buang\b|\bkas\b|laba|rugi|biaya|pengeluaran|pemasukan|omzet/i, ["KEUANGAN"]], [/order|pesanan|produk|harga|katalog|pembayaran|lunas|\bdp\b/i, ["COMMERCE"]], [/\bbug\b|error|eror|\bweb\b|situs|website|lambat|rusak|fitur/i, ["QA", "DEVELOPER"]], [/aman|keamanan|hack|spam|bahaya|phishing/i, ["SECURITY"]], [/laporan|ringkas|rangkum|evaluasi|gimana|bagaimana/i, ["ORCHESTRATOR"]]];
 function routeRoles(text) { const out = []; ROUTE.forEach(([re, rs]) => { if (re.test(text)) rs.forEach(r => { if (!out.includes(r)) out.push(r); }); }); if (!out.length || out.length > 1 && !out.includes("ORCHESTRATOR")) out.push("ORCHESTRATOR"); return out.slice(0, 4); }
@@ -277,21 +277,27 @@ function stopPoll() { if (AI.poll) { clearInterval(AI.poll); AI.poll = null; } i
 
 async function vAI() {
   stopPoll();
-  app.innerHTML = `<div class="sec"><h2>AI</h2><span class="muted">Kantor AI versi simpel: suruh agen, lihat hasilnya, semuanya terhubung dengan Kantor AI</span></div>
-  <div class="card"><h3>Kantor</h3><p class="sub" id="agSub">Memuat agen…</p><div class="agrid" id="agGrid"></div><div id="agDetail"></div><div class="bar"><button class="btn" id="agRef">Segarkan</button></div></div>
-  <div class="ai" id="aiBox" style="margin-top:12px"><div class="hist"><div class="bar" style="margin-top:0"><button class="btn ac" id="aiNew">+ Chat baru</button></div><div id="aiHist"></div></div>
-   <div class="chat"><div class="msgs" id="aiMsgs"></div><div class="compose"><div class="chips" id="aiChips"></div><textarea id="aiIn" placeholder="Suruh agen AI… (Ctrl+Enter untuk kirim)" rows="2"></textarea>
-    <div class="bar" style="margin:0"><button class="btn ink" id="aiSend">Kirim</button><label class="muted"><input type="checkbox" id="aiRo" ${AI.ro ? "checked" : ""}> Hanya baca (aman)</label><label class="muted"><input type="checkbox" id="aiCk" ${AI.check ? "checked" : ""}> Cek silang (lebih lambat)</label><button class="btn" id="aiHbtn">Riwayat</button></div>
-    <div class="ext"><span class="muted">Buka di aplikasi AI:</span><button class="btn" data-x="gpt">ChatGPT</button><button class="btn" data-x="gem">Gemini</button><button class="btn" data-x="cla">Claude</button></div>
-    <p class="sub" style="margin:0">ChatGPT dan Claude membuka aplikasinya (jika terpasang) dengan teks di atas. Gemini: teks disalin, tinggal tempel.</p></div></div></div>
-  <div class="card" style="margin-top:12px"><h3>Hasil agen</h3><div class="seg" id="feedSeg"><button data-t="akt">Aktivitas</button><button data-t="draf">Draf konten</button><button data-t="lap">Laporan</button><button data-t="apr">Persetujuan</button></div><div id="feedBody" style="margin-top:10px"></div></div>`;
-  const msgs = $("#aiMsgs"), inp = $("#aiIn"), cur = () => AI.cur;
+  /* Tiga halaman, satu yang tampil: Chat (utama), Karyawan, Hasil kerja. Setelan yang jarang dipakai ada di dalam "Pilihan". */
+  app.innerHTML = `<div class="seg aihal" id="aiHal"><button data-p="chat">Chat</button><button data-p="kru">Karyawan</button><button data-p="hasil">Hasil kerja</button></div>
+  <div class="chat" id="aiBox" data-hal="chat"><div class="chead"><button class="btn" id="aiHbtn">Riwayat</button><b id="aiJudul"></b><button class="btn" id="aiNew">+ Baru</button></div>
+   <div class="hist" id="aiHist"></div><div class="msgs" id="aiMsgs"></div>
+   <div class="compose"><div class="tulis"><textarea id="aiIn" placeholder="Tulis perintah…" aria-label="Perintah untuk AI" rows="1"></textarea><button class="btn ink" id="aiSend" title="Ctrl+Enter">Kirim</button></div>
+    <details class="opsi"><summary>Pilihan <span class="muted" id="aiMode"></span></summary>
+     <label><input type="checkbox" id="aiRo" ${AI.ro ? "" : "checked"}><span>Boleh menyimpan draf dan mengajukan aksi<small>Perubahan toko tetap menunggu persetujuanmu.</small></span></label>
+     <label><input type="checkbox" id="aiCk" ${AI.check ? "checked" : ""}><span>Periksa ulang jawaban dengan AI kedua<small>Lebih teliti, tapi lebih lama.</small></span></label>
+     <div class="ext"><span class="muted">Tanya di aplikasi lain:</span><button class="btn" data-x="gpt">ChatGPT</button><button class="btn" data-x="gem">Gemini</button><button class="btn" data-x="cla">Claude</button></div></details></div></div>
+  <div class="card" data-hal="kru"><p class="sub" id="agSub">Memuat karyawan…</p><div class="agrid" id="agGrid"></div><div id="agDetail"></div><div class="bar"><button class="btn" id="agRef">Segarkan</button></div></div>
+  <div class="card" data-hal="hasil"><div class="seg" id="feedSeg"><button data-t="akt">Aktivitas</button><button data-t="draf">Draf</button><button data-t="lap">Laporan</button><button data-t="apr">Persetujuan</button></div><div id="feedBody" style="margin-top:10px"></div></div>`;
+  const inp = $("#aiIn"), cur = () => AI.cur;
+  const paintHal = () => { app.querySelectorAll("[data-hal]").forEach(x => { x.hidden = x.dataset.hal !== AI.hal; }); app.querySelectorAll("#aiHal button").forEach(b => { b.classList.toggle("on", b.dataset.p === AI.hal); b.setAttribute("aria-pressed", b.dataset.p === AI.hal); }); };
+  const paintMode = () => { $("#aiMode").textContent = AI.ro ? "AI hanya membaca data" : "AI boleh menyimpan draf"; };
+  $("#aiHal").onclick = e => { const b = e.target.closest("button"); if (!b) return; AI.hal = b.dataset.p; paintHal(); if (AI.hal === "chat") paintMsgs(); };
 
   /* --- kantor: kartu agen beranimasi --- */
   const paintAgents = () => {
     const g = $("#agGrid"); if (!g) return; const j = AI.ag;
-    if (!j || !j.agents) { g.innerHTML = `<p class="muted">Agen belum terbaca (Worker AI belum bisa dihubungi).</p>`; return; }
-    const b = j.anggaran_ai || {}; $("#agSub").textContent = `${j.agents.length} agen · anggaran AI hari ini ${n0(b.terpakai)}/${n0(b.batas)}`;
+    if (!j || !j.agents) { g.innerHTML = `<p class="muted">Karyawan belum terbaca (server AI belum bisa dihubungi).</p>`; return; }
+    const b = j.anggaran_ai || {}; $("#agSub").textContent = `${j.agents.length} karyawan AI, ketuk untuk melihat hasilnya. Jatah tugas otomatis hari ini ${n0(b.terpakai)} dari ${n0(b.batas)}.`;
     g.innerHTML = j.agents.map(a => { const s = agState(a), w = AI.work[a.role], txt = w ? (w.text || "") : a.ket || a.aktivitas || ""; return `<button class="ag ${s}${AI.sel === a.role ? " sel" : ""}" data-r="${esc(a.role)}"><span class="av">${esc(a.emoji || "🤖")}</span><b>${esc(a.role)}</b><span class="st">${s === "work" ? 'Bekerja <span class="dots"><i></i><i></i><i></i></span>' : s === "done" ? "Selesai ✓" : "Santai"}</span><small>${esc(txt).slice(0, 90)}</small></button>`; }).join("");
     g.querySelectorAll(".ag").forEach(b => b.onclick = () => { AI.sel = AI.sel === b.dataset.r ? null : b.dataset.r; paintAgents(); paintDetail(); });
     paintDetail();
@@ -299,7 +305,7 @@ async function vAI() {
   const paintDetail = () => {
     const d = $("#agDetail"); if (!d) return; const a = AI.ag && AI.ag.agents.find(x => x.role === AI.sel); if (!a) { d.innerHTML = ""; return; }
     const r = (a.riwayat || []);
-    d.innerHTML = `<div class="agd"><h3>${esc(a.emoji || "")} ${esc(a.role)}</h3><p class="sub">${esc(a.tugas || "")}${a.jam ? " · jam kerja " + esc(a.jam) : ""}${a.berikut ? " · berikutnya " + esc(a.berikut) : ""}</p><div class="bar" style="margin-top:0"><button class="btn ac" id="agRun" ${AI.work[a.role] ? "disabled" : ""}>Suruh bekerja sekarang</button></div>${r.length ? r.map(x => `<details class="hr"><summary>${esc(x.label || "Tugas")} <span class="muted">${esc(when(x.waktu))}</span>${x.flag ? ' <span class="chip bad">perlu dicek</span>' : ""}</summary><div class="isi">${esc(x.hasil || "(tanpa isi)")}</div></details>`).join("") : '<p class="muted">Belum ada riwayat hasil.</p>'}</div>`;
+    d.innerHTML = `<div class="agd"><h3>${esc(a.emoji || "")} ${esc(a.role)}</h3><p class="sub">${esc(a.tugas || "")}${a.jam ? " · jam kerja " + esc(a.jam) : ""}${a.berikut ? " · berikutnya " + esc(a.berikut) : ""}</p><div class="bar" style="margin-top:0"><button class="btn ac" id="agRun" ${AI.work[a.role] ? "disabled" : ""}>Suruh bekerja sekarang</button></div>${r.length ? r.map(x => `<details class="hr"><summary>${esc(x.label || "Tugas")} <span class="muted">${esc(when(x.waktu))}</span>${x.flag ? ' <span class="chip bad">perlu dicek</span>' : ""}</summary><div class="isi">${C.rapi(esc(x.hasil || "(tanpa isi)"))}</div></details>`).join("") : '<p class="muted">Belum ada riwayat hasil.</p>'}</div>`;
     const rb = $("#agRun"); if (rb) rb.onclick = () => runAgent(a.role);
   };
   async function loadAgents() { try { AI.ag = await aiCall("/agen"); D.ai = AI.ag; } catch (e) { if (!AI.ag) AI.ag = null; } paintAgents(); paintFeed(); }
@@ -312,13 +318,13 @@ async function vAI() {
   const startPoll = () => { if (AI.poll) clearInterval(AI.poll); AI.poll = setInterval(() => { loadAgents(); }, Object.keys(AI.work).length ? 4000 : 20000); };
 
   /* --- hasil agen: aktivitas, draf, laporan, persetujuan --- */
-  const row = (agent, label, hasil, waktu, flag, extra) => `<details class="hr"><summary><b>${esc(emojiOf(agent))} ${esc(agent)}</b> · ${esc(label || "")} <span class="muted">${esc(when(waktu))}</span>${flag ? ' <span class="chip bad">perlu dicek</span>' : ""}${extra || ""}</summary><div class="isi">${esc(hasil || "(tanpa isi)")}</div></details>`;
+  const row = (agent, label, hasil, waktu, flag, extra) => `<details class="hr"><summary><b>${esc(emojiOf(agent))} ${esc(agent)}</b> · ${esc(label || "")} <span class="muted">${esc(when(waktu))}</span>${flag ? ' <span class="chip bad">perlu dicek</span>' : ""}${extra || ""}</summary><div class="isi">${C.rapi(esc(hasil || "(tanpa isi)"))}</div></details>`;
   async function paintFeed() {
     const body = $("#feedBody"); if (!body) return; document.querySelectorAll("#feedSeg button").forEach(b => b.classList.toggle("on", b.dataset.t === AI.tab));
     try {
       if (AI.tab === "akt") {
         const items = [...AI.local.map(x => ({ ...x, local: true })), ...((AI.ag && AI.ag.agents) || []).flatMap(a => (a.riwayat || []).map(x => ({ agent: a.role, ...x }))), ...((AI.ag && AI.ag.tugas) || [])].filter(x => x.label).sort((x, y) => (Date.parse(y.waktu) || 0) - (Date.parse(x.waktu) || 0)).slice(0, 30);
-        body.innerHTML = items.length ? items.map(x => row(x.agent, x.label, x.hasil, x.waktu, x.flag, x.local ? ' <span class="chip">dari chat</span>' : "")).join("") : '<p class="muted">Belum ada aktivitas. Suruh agen lewat chat di atas.</p>';
+        body.innerHTML = items.length ? items.map(x => row(x.agent, x.label, x.hasil, x.waktu, x.flag, x.local ? ' <span class="chip">dari chat</span>' : "")).join("") : '<p class="muted">Belum ada aktivitas. Kirim perintah lewat Chat.</p>';
       } else {
         const ep = { draf: "/draf", lap: "/laporan", apr: "/persetujuan" }[AI.tab];
         if (!AI.feed[AI.tab]) { body.innerHTML = '<p class="muted">Memuat…</p>'; AI.feed[AI.tab] = await aiCall(ep); }
@@ -335,14 +341,27 @@ async function vAI() {
 
   /* --- chat --- */
   const paintHist = () => { const h = $("#aiHist"); if (!h) return; h.innerHTML = ""; if (!AI.chats.length) h.append(el("p", "muted", !AI.loaded ? "Memuat riwayat…" : AI.histErr ? "Riwayat belum bisa dimuat (" + AI.histErr + ")." : "Belum ada riwayat.")); AI.chats.forEach(c => { const b = el("button", "item" + (AI.cur && c.id === AI.cur.id ? " on" : ""), c.judul || "Chat"); b.append(el("small", "", new Date(c.diubah || 0).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))); b.onclick = async () => { try { AI.cur = await aiCall("/obrolan?id=" + encodeURIComponent(c.id)); } catch (e) { return toast("Chat belum bisa dibuka: " + e.message); } $("#aiBox").classList.remove("showh"); paintHist(); paintMsgs(); }; h.append(b); }); };
-  const paintMsgs = () => { msgs.innerHTML = ""; const c = cur(); if (!c || !c.pesan.length) msgs.append(el("div", "m s", "Tulis perintah, mis. “Penjualan sepi, gimana strategimu”. Agen yang terkait ikut bekerja di atas, dan hasilnya muncul di “Hasil agen”.")); else c.pesan.forEach(m => msgs.append(el("div", "m " + (m.role === "user" ? "u" : "a"), m.text + (m.agen && m.agen.length ? "\n\n— dikerjakan: " + m.agen.join(", ") : "")))); if (AI.busy) msgs.append(el("div", "m s", "AI sedang bekerja… " + Math.round((Date.now() - AI.t0) / 1000) + " dtk (tidak ada batas waktu)")); msgs.scrollTop = msgs.scrollHeight; };
-  const chips = $("#aiChips"); PROMPTS.forEach(p => { const b = el("button", "", p); b.onclick = () => { inp.value = p; inp.focus(); }; chips.append(b); });
+  const jalan = () => AI.kru.join(", ") + " sedang bekerja… " + Math.round((Date.now() - AI.t0) / 1000) + " dtk";
+  const tik = () => { if (AI.timer) clearInterval(AI.timer); AI.timer = setInterval(() => { const x = $("#aiJalan"); if (x) x.textContent = jalan(); }, 1000); };
+  /* Elemen dicari saat dipanggil: jawaban bisa datang setelah layar ini ditutup lalu dibuka lagi. */
+  function paintMsgs() {
+    const msgs = $("#aiMsgs"); if (!msgs) return; const c = cur(); msgs.innerHTML = ""; $("#aiJudul").textContent = c ? c.judul : "Chat baru"; $("#aiSend").disabled = AI.busy;
+    if (!c || !c.pesan.length) {
+      const k = el("div", "mulai"); k.append(el("h3", "", "Mau dibantu apa?"));
+      PROMPTS.forEach(p => { const b = el("button", "", p); b.onclick = () => { inp.value = p; send(); }; k.append(b); }); msgs.append(k);
+    } else c.pesan.forEach(m => {
+      if (m.role === "user") return msgs.append(el("div", "m u", m.text));
+      const b = el("div", "m a"); b.innerHTML = C.rapi(esc(m.text)); if (m.agen && m.agen.length) b.append(el("small", "", "Dikerjakan " + m.agen.join(", "))); msgs.append(b);
+    });
+    if (AI.busy) { const x = el("div", "m s", jalan()); x.id = "aiJalan"; msgs.append(x); }
+    const u = [...msgs.querySelectorAll(".m.u")].pop(); msgs.scrollTop = u ? u.offsetTop - 8 : 0;   // jawaban panjang dibaca dari awal
+  }
   async function send() {
     const text = inp.value.trim(); if (!text || AI.busy) return;
-    const c = AI.cur = cur() || { id: "c" + Date.now().toString(36), pesan: [] };
-    c.pesan.push({ role: "user", text, ts: Date.now() }); inp.value = ""; AI.busy = true; AI.t0 = Date.now(); paintHist(); paintMsgs();
-    const roles = routeRoles(text); roles.forEach((r, i) => setTimeout(() => { if (AI.busy) { AI.work[r] = { text: "Mengerjakan: " + text.slice(0, 50) }; paintAgents(); } }, i * 900));
-    startPoll(); if (AI.timer) clearInterval(AI.timer); AI.timer = setInterval(() => { if (AI.busy) paintMsgs(); }, 1000);
+    const c = AI.cur = cur() || { id: "c" + Date.now().toString(36), judul: text.slice(0, 40), pesan: [] };
+    c.pesan.push({ role: "user", text, ts: Date.now() }); inp.value = ""; AI.busy = true; AI.t0 = Date.now(); const roles = AI.kru = routeRoles(text); paintHist(); paintMsgs();
+    roles.forEach((r, i) => setTimeout(() => { if (AI.busy) { AI.work[r] = { text: "Mengerjakan: " + text.slice(0, 50) }; paintAgents(); } }, i * 900));
+    startPoll(); tik();
     let reply, pesan;
     try { const j = await aiCall("/chat", { obrolan: { id: c.id, agen: roles }, readonly: AI.ro, check: AI.check, messages: c.pesan.slice(-10).map(({ role, text }) => ({ role, text })) }, 0); pesan = j.pesan; reply = j.reply || ("Error: " + (j.error || "tanpa jawaban")); }
     catch (e) { const d = Math.round((Date.now() - AI.t0) / 1000); reply = e instanceof TypeError ? (d >= 5 ? "Sambungan terputus setelah " + d + " detik, jawaban AI belum sempat datang. Tunggu sebentar lalu buka chat ini lagi dari Riwayat. Kalau belum ada jawaban, kirim ulang." : "Server AI tidak bisa dihubungi. Cek internet, lalu kirim lagi.") : "AI gagal menjawab: " + e.message; }
@@ -353,8 +372,8 @@ async function vAI() {
     paintAgents(); paintFeed(); paintMsgs(); loadAgents(); await loadChats(); paintHist();
   }
   $("#aiSend").onclick = send; inp.onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); };
-  $("#aiRo").onchange = e => { AI.ro = e.target.checked; }; $("#aiCk").onchange = e => { AI.check = e.target.checked; };
-  $("#aiNew").onclick = () => { AI.cur = null; paintHist(); paintMsgs(); inp.focus(); };
+  $("#aiRo").onchange = e => { AI.ro = !e.target.checked; paintMode(); }; $("#aiCk").onchange = e => { AI.check = e.target.checked; };
+  $("#aiNew").onclick = () => { AI.cur = null; $("#aiBox").classList.remove("showh"); paintHist(); paintMsgs(); };
   $("#aiHbtn").onclick = () => { if ($("#aiBox").classList.toggle("showh")) loadChats().then(paintHist); };
   $("#agRef").onclick = () => { AI.feed = {}; loadAgents(); };
   document.querySelectorAll("[data-x]").forEach(b => b.onclick = async () => {
@@ -363,7 +382,7 @@ async function vAI() {
     else if (b.dataset.x === "cla") window.open("https://claude.ai/new" + (q ? "?q=" + enc : ""), "_blank", "noopener");
     else { try { if (q) await navigator.clipboard.writeText(q); toast(q ? "Teks disalin. Tempel di Gemini." : "Membuka Gemini"); } catch { } window.open("https://gemini.google.com/app", "_blank", "noopener"); }
   });
-  paintHist(); paintMsgs(); paintAgents(); paintFeed(); loadAgents(); startPoll(); loadChats().then(paintHist);
+  paintHal(); paintMode(); paintHist(); paintMsgs(); paintAgents(); paintFeed(); loadAgents(); startPoll(); if (AI.busy) tik(); loadChats().then(paintHist);
 }
 
 /* ---------- router ---------- */

@@ -212,3 +212,7 @@ export function deviceSummary(doc) {
   const keys = new Set(ev.map(stageKey)); let stage = ["", "Menjelajah", 1]; STAGE.forEach(s => { if (keys.has(s[0]) && s[2] > stage[2]) stage = s; });
   return { dev: doc.dev || String(doc.id || "").split("_").slice(1).join("_"), ua: doc.ua || "", ev, n: ev.length, first: ev.length ? ev[0].t : 0, last: ev.length ? ev[ev.length - 1].t : 0, sites, stage: stage[1], paid: ev.some(e => e.k === "bayar_ok") };
 }
+
+/* Jawaban AI memakai Markdown. Teks masuk WAJIB sudah di-escape: di sini hanya judul, tebal, miring, butir, kode, dan garis pemisah yang diubah. */
+export const rapi = h => h.replace(/^[ \t]*(?:-{3,}|\*{3,})[ \t]*$/gm, "").replace(/^[ \t]*#{1,6}[ \t]+(.+)$/gm, "<b>$1</b>").replace(/^([ \t]*)[-*][ \t]+/gm, "$1• ")
+  .replace(/\*\*(?=\S)(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^\w*])\*(?=[^\s*])([^*\n]+?)\*(?![\w*])/gm, "$1<i>$2</i>").replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\n{3,}/g, "\n\n");

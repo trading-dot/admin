@@ -33,15 +33,18 @@ html.embedded #app>.sec:first-child h2{display:none}html.embedded #app>.sec:firs
 .sec{margin:18px 0 6px;display:flex;align-items:baseline;gap:10px}.sec h2{margin:0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:13px;opacity:0;pointer-events:none;transition:.2s;max-width:90vw;z-index:9;box-shadow:0 3px 0 var(--sun)}.toast.show{opacity:1}
 /* AI */
-.ai{display:grid;grid-template-columns:240px 1fr;gap:12px;align-items:start}
-@media(max-width:760px){.ai{grid-template-columns:1fr}.ai .hist{display:none}.ai.showh .hist{display:block}}
-.hist{border:2px solid var(--ink);border-radius:16px;background:#fff;box-shadow:var(--sh);padding:10px;max-height:560px;overflow:auto}
+[data-hal][hidden]{display:none}
+.aihal{margin-bottom:10px}.aihal button,#feedSeg button{flex:1;min-height:44px;padding:8px 6px}
+.chat{border:2px solid var(--ink);border-radius:16px;background:#fff;box-shadow:var(--sh);overflow:hidden;display:grid;grid-template:"hist chead" auto "hist msgs" minmax(0,1fr) "hist compose" auto/240px minmax(0,1fr);height:calc(100vh - 90px);height:calc(100dvh - 90px);min-height:380px}
+.chead{grid-area:chead;display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:2px solid var(--ink)}.chead b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#aiHbtn{display:none}
+.hist{grid-area:hist;border-right:2px solid var(--ink);padding:10px;overflow:auto}
+@media(max-width:760px){.chat{grid-template:"chead" auto "msgs" minmax(0,1fr) "compose" auto/minmax(0,1fr)}#aiHbtn{display:block}.hist{display:none;grid-area:msgs;border:0}.showh .hist{display:block}.showh .msgs,.showh .compose{display:none}.showh #aiHbtn{background:var(--sun)}}
 .hist button.item{display:block;width:100%;text-align:left;border:2px solid transparent;border-radius:10px;background:none;padding:8px;margin:2px 0;font:600 13px var(--font);cursor:pointer;color:var(--ink)}.hist button.item small{display:block;color:var(--muted);font-weight:500;font-size:11px}.hist button.item.on{background:var(--sun);border-color:var(--ink)}
-.chat{border:2px solid var(--ink);border-radius:16px;background:#fff;box-shadow:var(--sh);display:flex;flex-direction:column;min-height:420px}
-.msgs{padding:12px;display:grid;gap:8px;max-height:460px;overflow:auto;align-content:start;min-height:260px}
-.m{max-width:88%;padding:9px 12px;border:2px solid var(--ink);border-radius:14px;white-space:pre-wrap;word-break:break-word}.m.u{justify-self:end;background:var(--sun);border-bottom-right-radius:4px}.m.a{justify-self:start;background:#fff;border-bottom-left-radius:4px}.m.s{justify-self:center;background:#f1efe9;font-size:12px;color:var(--muted);border-style:dashed}
-.compose{border-top:2px solid var(--ink);padding:10px;display:grid;gap:8px}.compose textarea{width:100%;min-height:54px;resize:vertical}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:2px solid var(--ink);border-radius:99px;background:#fff;padding:5px 11px;font:700 12px var(--font);cursor:pointer}
+.msgs{grid-area:msgs;position:relative;padding:12px;display:grid;gap:8px;overflow:auto;align-content:start}
+.m{max-width:88%;padding:9px 12px;border:2px solid var(--ink);border-radius:14px;white-space:pre-wrap;word-break:break-word}.m.u{justify-self:end;background:var(--sun);border-bottom-right-radius:4px}.m.a{justify-self:start;background:#fff;border-bottom-left-radius:4px}.m.a small{display:block;margin-top:8px;color:var(--muted);font-size:11.5px}.m.s{justify-self:center;background:#f1efe9;font-size:12px;color:var(--muted);border-style:dashed}
+.mulai{display:grid;gap:8px}.mulai h3{margin:4px 0}.mulai button{min-height:46px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);padding:8px 14px;font:700 14px var(--font);text-align:left;cursor:pointer}.mulai button:active{background:var(--sun)}
+.compose{grid-area:compose;border-top:2px solid var(--ink);padding:10px;display:grid;gap:8px}.tulis{display:flex;gap:8px;align-items:flex-end}.tulis textarea{flex:1;min-height:46px;max-height:140px;resize:none;field-sizing:content}.tulis .btn{min-height:46px;padding:9px 18px}
+.opsi .ext .muted{width:100%}.opsi summary{cursor:pointer;font-weight:700;font-size:13px;padding:4px 0}.opsi summary span{font-weight:500;margin-left:4px}.opsi label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-weight:600}.opsi input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)}.opsi small{display:block;color:var(--muted);font-weight:500;font-size:12px}
 .ext{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
 /* Kantor AI mini */
