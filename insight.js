@@ -1,7 +1,7 @@
 /* insight.js — panel Insight: Utama (ringkas), Ringkasan (lengkap), Pengunjung, Aktivitas Pelanggan, AI. Membaca: toko, keuangan, jurnal, kota (+ statistik pengunjung), Worker AI. */
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
-import { getFirestore, collection, getDocs, getDoc, doc, setDoc, deleteDoc, query, where, orderBy, limit, getCountFromServer, onSnapshot } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+import { getFirestore, collection, getDocs, getDoc, doc, query, where, orderBy, limit, getCountFromServer, onSnapshot } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { STORE, JURNAL, KEU, AI_WORKER, SITES } from "./insight-config.js";
 import { CITY, cityReady } from "./kota-config.js";
 import * as C from "./insight-calc.js?v=7";
@@ -257,16 +257,26 @@ const AI = { chats: [], cur: null, busy: false, ro: true, check: false, loaded: 
 const PROMPTS = ["Penjualan sepi, gimana strategimu", "Ringkas order hari ini", "Order yang belum lunas", "Stok yang menipis", "Laporan keuangan bulan ini", "Ide konten IG minggu ini"];
 const ROUTE = [[/pemasaran|marketing|promosi|iklan|strategi|sepi|campaign|kampanye|jualan|laris/i, ["PEMASARAN", "KONTEN IG"]], [/konten|\big\b|instagram|caption|postingan|reels|tiktok|upload/i, ["KONTEN IG", "CREATIVE"]], [/desain|visual|poster|kreatif|creative|gambar|foto/i, ["CREATIVE"]], [/stok|kirim|pengiriman|resi|ekspedisi|gudang|logistik|paket/i, ["LOGISTIK"]], [/keuangan|\buang\b|\bkas\b|laba|rugi|biaya|pengeluaran|pemasukan|omzet/i, ["KEUANGAN"]], [/order|pesanan|produk|harga|katalog|pembayaran|lunas|\bdp\b/i, ["COMMERCE"]], [/\bbug\b|error|eror|\bweb\b|situs|website|lambat|rusak|fitur/i, ["QA", "DEVELOPER"]], [/aman|keamanan|hack|spam|bahaya|phishing/i, ["SECURITY"]], [/laporan|ringkas|rangkum|evaluasi|gimana|bagaimana/i, ["ORCHESTRATOR"]]];
 function routeRoles(text) { const out = []; ROUTE.forEach(([re, rs]) => { if (re.test(text)) rs.forEach(r => { if (!out.includes(r)) out.push(r); }); }); if (!out.length || out.length > 1 && !out.includes("ORCHESTRATOR")) out.push("ORCHESTRATOR"); return out.slice(0, 4); }
-const chatsCol = () => collection(cDb, "adminChats");
-async function loadChats() { if (!cDb) return; try { const s = await getDocs(query(chatsCol(), orderBy("updatedAt", "desc"), limit(40))); AI.chats = s.docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { console.warn(e); } AI.loaded = true; }
-const saveChat = async c => { if (!cDb) return; c.updatedAt = Date.now(); try { await setDoc(doc(cDb, "adminChats", c.id), { title: c.title, msgs: c.msgs.slice(-60), createdAt: c.createdAt, updatedAt: c.updatedAt }); } catch (e) { console.warn(e); } };
+/* Riwayat chat ada di Worker AI (/obrolan), sama dengan Chat di HP Kantor AI. Worker yang mencatat tiap perintah dan jawaban. */
+async function loadChats() {
+  try { await pindahChat(); } catch (e) { console.warn("riwayat lama belum pindah", e); }
+  try { AI.chats = (await aiCall("/obrolan")).items; AI.histErr = ""; } catch (e) { AI.histErr = e.message; } AI.loaded = true;
+}
+/* Riwayat lama di Firestore kota (adminChats) dipindah sekali ke Worker; aslinya tidak dihapus. Baris "— dikerjakan: …" dulu ikut di teks, sekarang jadi kolom agen. */
+async function pindahChat() {
+  if (!cDb || localStorage.getItem("ftr_ai_pindah")) return;
+  const s = await getDocs(query(collection(cDb, "adminChats"), orderBy("updatedAt", "desc"), limit(40)));
+  const impor = s.docs.map(d => { const c = d.data(); return { id: d.id, judul: c.title, diubah: c.updatedAt, pesan: (c.msgs || []).map(m => { const t = String(m.t || ""), k = m.r === "u" ? null : t.match(/— dikerjakan: ([^\n]+)\s*$/); return { role: m.r === "u" ? "user" : "model", text: k ? t.replace(/(\s*— dikerjakan: [^\n]+)+\s*$/, "") : t, ts: m.ts, ...(k ? { agen: k[1].split(", ") } : {}) }; }) }; });
+  if (impor.length) await aiCall("/obrolan", { impor });
+  localStorage.setItem("ftr_ai_pindah", "1");
+}
 const agState = a => { const w = AI.work[a.role]; return w ? (w.done ? "done" : "work") : a.mode === "kerja" ? "work" : a.mode === "selesai" ? "done" : "santai"; };
 const emojiOf = r => ((AI.ag && AI.ag.agents.find(a => a.role === r)) || {}).emoji || "🤖";
 const when = v => { const t = Date.parse(v); return t ? new Date(t).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""; };
 function stopPoll() { if (AI.poll) { clearInterval(AI.poll); AI.poll = null; } if (AI.timer) { clearInterval(AI.timer); AI.timer = null; } }
 
 async function vAI() {
-  stopPoll(); if (!AI.loaded) await loadChats();
+  stopPoll();
   app.innerHTML = `<div class="sec"><h2>AI</h2><span class="muted">Kantor AI versi simpel: suruh agen, lihat hasilnya, semuanya terhubung dengan Kantor AI</span></div>
   <div class="card"><h3>Kantor</h3><p class="sub" id="agSub">Memuat agen…</p><div class="agrid" id="agGrid"></div><div id="agDetail"></div><div class="bar"><button class="btn" id="agRef">Segarkan</button></div></div>
   <div class="ai" id="aiBox" style="margin-top:12px"><div class="hist"><div class="bar" style="margin-top:0"><button class="btn ac" id="aiNew">+ Chat baru</button></div><div id="aiHist"></div></div>
@@ -275,7 +285,7 @@ async function vAI() {
     <div class="ext"><span class="muted">Buka di aplikasi AI:</span><button class="btn" data-x="gpt">ChatGPT</button><button class="btn" data-x="gem">Gemini</button><button class="btn" data-x="cla">Claude</button></div>
     <p class="sub" style="margin:0">ChatGPT dan Claude membuka aplikasinya (jika terpasang) dengan teks di atas. Gemini: teks disalin, tinggal tempel.</p></div></div></div>
   <div class="card" style="margin-top:12px"><h3>Hasil agen</h3><div class="seg" id="feedSeg"><button data-t="akt">Aktivitas</button><button data-t="draf">Draf konten</button><button data-t="lap">Laporan</button><button data-t="apr">Persetujuan</button></div><div id="feedBody" style="margin-top:10px"></div></div>`;
-  const msgs = $("#aiMsgs"), inp = $("#aiIn"), cur = () => AI.chats.find(c => c.id === AI.cur);
+  const msgs = $("#aiMsgs"), inp = $("#aiIn"), cur = () => AI.cur;
 
   /* --- kantor: kartu agen beranimasi --- */
   const paintAgents = () => {
@@ -324,36 +334,36 @@ async function vAI() {
   $("#feedSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; AI.tab = b.dataset.t; paintFeed(); };
 
   /* --- chat --- */
-  const paintHist = () => { const h = $("#aiHist"); h.innerHTML = ""; if (!AI.chats.length) h.append(el("p", "muted", cDb ? "Belum ada riwayat." : "Riwayat butuh login ke project kota.")); AI.chats.forEach(c => { const b = el("button", "item" + (c.id === AI.cur ? " on" : ""), c.title || "Chat"); b.append(el("small", "", new Date(c.updatedAt || 0).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))); b.onclick = () => { AI.cur = c.id; $("#aiBox").classList.remove("showh"); paintHist(); paintMsgs(); }; h.append(b); }); };
-  const paintMsgs = () => { msgs.innerHTML = ""; const c = cur(); if (!c || !c.msgs.length) msgs.append(el("div", "m s", "Tulis perintah, mis. “Penjualan sepi, gimana strategimu”. Agen yang terkait ikut bekerja di atas, dan hasilnya muncul di “Hasil agen”.")); else c.msgs.forEach(m => msgs.append(el("div", "m " + (m.r === "u" ? "u" : "a"), m.t))); if (AI.busy) msgs.append(el("div", "m s", "AI sedang bekerja… " + Math.round((Date.now() - AI.t0) / 1000) + " dtk (tidak ada batas waktu)")); msgs.scrollTop = msgs.scrollHeight; };
+  const paintHist = () => { const h = $("#aiHist"); if (!h) return; h.innerHTML = ""; if (!AI.chats.length) h.append(el("p", "muted", !AI.loaded ? "Memuat riwayat…" : AI.histErr ? "Riwayat belum bisa dimuat (" + AI.histErr + ")." : "Belum ada riwayat.")); AI.chats.forEach(c => { const b = el("button", "item" + (AI.cur && c.id === AI.cur.id ? " on" : ""), c.judul || "Chat"); b.append(el("small", "", new Date(c.diubah || 0).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))); b.onclick = async () => { try { AI.cur = await aiCall("/obrolan?id=" + encodeURIComponent(c.id)); } catch (e) { return toast("Chat belum bisa dibuka: " + e.message); } $("#aiBox").classList.remove("showh"); paintHist(); paintMsgs(); }; h.append(b); }); };
+  const paintMsgs = () => { msgs.innerHTML = ""; const c = cur(); if (!c || !c.pesan.length) msgs.append(el("div", "m s", "Tulis perintah, mis. “Penjualan sepi, gimana strategimu”. Agen yang terkait ikut bekerja di atas, dan hasilnya muncul di “Hasil agen”.")); else c.pesan.forEach(m => msgs.append(el("div", "m " + (m.role === "user" ? "u" : "a"), m.text + (m.agen && m.agen.length ? "\n\n— dikerjakan: " + m.agen.join(", ") : "")))); if (AI.busy) msgs.append(el("div", "m s", "AI sedang bekerja… " + Math.round((Date.now() - AI.t0) / 1000) + " dtk (tidak ada batas waktu)")); msgs.scrollTop = msgs.scrollHeight; };
   const chips = $("#aiChips"); PROMPTS.forEach(p => { const b = el("button", "", p); b.onclick = () => { inp.value = p; inp.focus(); }; chips.append(b); });
   async function send() {
     const text = inp.value.trim(); if (!text || AI.busy) return;
-    let c = cur(); if (!c) { c = { id: "c" + Date.now().toString(36), title: text.slice(0, 40), msgs: [], createdAt: Date.now(), updatedAt: Date.now() }; AI.chats.unshift(c); AI.cur = c.id; }
-    c.msgs.push({ r: "u", t: text, ts: Date.now() }); inp.value = ""; AI.busy = true; AI.t0 = Date.now(); paintHist(); paintMsgs();
+    const c = AI.cur = cur() || { id: "c" + Date.now().toString(36), pesan: [] };
+    c.pesan.push({ role: "user", text, ts: Date.now() }); inp.value = ""; AI.busy = true; AI.t0 = Date.now(); paintHist(); paintMsgs();
     const roles = routeRoles(text); roles.forEach((r, i) => setTimeout(() => { if (AI.busy) { AI.work[r] = { text: "Mengerjakan: " + text.slice(0, 50) }; paintAgents(); } }, i * 900));
     startPoll(); if (AI.timer) clearInterval(AI.timer); AI.timer = setInterval(() => { if (AI.busy) paintMsgs(); }, 1000);
-    let reply;
-    try { const j = await aiCall("/chat", { readonly: AI.ro, check: AI.check, messages: c.msgs.slice(-10).map(m => ({ role: m.r === "u" ? "user" : "model", text: m.t })) }, 0); reply = j.reply || ("Error: " + (j.error || "tanpa jawaban")); }
-    catch (e) { const d = Math.round((Date.now() - AI.t0) / 1000); reply = e instanceof TypeError ? (d >= 5 ? "Sambungan terputus setelah " + d + " detik, jawaban AI belum sempat datang. Kirim lagi pertanyaannya." : "Server AI tidak bisa dihubungi. Cek internet, lalu kirim lagi.") : "AI gagal menjawab: " + e.message; }
+    let reply, pesan;
+    try { const j = await aiCall("/chat", { obrolan: { id: c.id, agen: roles }, readonly: AI.ro, check: AI.check, messages: c.pesan.slice(-10).map(({ role, text }) => ({ role, text })) }, 0); pesan = j.pesan; reply = j.reply || ("Error: " + (j.error || "tanpa jawaban")); }
+    catch (e) { const d = Math.round((Date.now() - AI.t0) / 1000); reply = e instanceof TypeError ? (d >= 5 ? "Sambungan terputus setelah " + d + " detik, jawaban AI belum sempat datang. Tunggu sebentar lalu buka chat ini lagi dari Riwayat. Kalau belum ada jawaban, kirim ulang." : "Server AI tidak bisa dihubungi. Cek internet, lalu kirim lagi.") : "AI gagal menjawab: " + e.message; }
     AI.busy = false; clearInterval(AI.timer); AI.timer = null;
-    c.msgs.push({ r: "a", t: reply + "\n\n— dikerjakan: " + roles.join(", "), ts: Date.now() });
+    c.pesan.push(pesan || { role: "model", text: reply, agen: roles }); if (AI.cur && AI.cur.id === c.id) AI.cur = c;
     AI.local.unshift({ agent: roles[0], label: text.slice(0, 80), hasil: reply, waktu: new Date().toISOString() }); AI.local = AI.local.slice(0, 10);
     roles.forEach(r => { AI.work[r] = { done: true }; setTimeout(() => { delete AI.work[r]; paintAgents(); }, 9000); });
-    paintAgents(); paintFeed(); await saveChat(c); paintHist(); paintMsgs(); loadAgents();
+    paintAgents(); paintFeed(); paintMsgs(); loadAgents(); await loadChats(); paintHist();
   }
   $("#aiSend").onclick = send; inp.onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); };
   $("#aiRo").onchange = e => { AI.ro = e.target.checked; }; $("#aiCk").onchange = e => { AI.check = e.target.checked; };
   $("#aiNew").onclick = () => { AI.cur = null; paintHist(); paintMsgs(); inp.focus(); };
-  $("#aiHbtn").onclick = () => $("#aiBox").classList.toggle("showh");
+  $("#aiHbtn").onclick = () => { if ($("#aiBox").classList.toggle("showh")) loadChats().then(paintHist); };
   $("#agRef").onclick = () => { AI.feed = {}; loadAgents(); };
   document.querySelectorAll("[data-x]").forEach(b => b.onclick = async () => {
-    const q = inp.value.trim() || (cur() && [...cur().msgs].reverse().find(m => m.r === "u") || {}).t || "", enc = encodeURIComponent(q);
+    const q = inp.value.trim() || (cur() && [...cur().pesan].reverse().find(m => m.role === "user") || {}).text || "", enc = encodeURIComponent(q);
     if (b.dataset.x === "gpt") window.open("https://chatgpt.com/" + (q ? "?q=" + enc : ""), "_blank", "noopener");
     else if (b.dataset.x === "cla") window.open("https://claude.ai/new" + (q ? "?q=" + enc : ""), "_blank", "noopener");
     else { try { if (q) await navigator.clipboard.writeText(q); toast(q ? "Teks disalin. Tempel di Gemini." : "Membuka Gemini"); } catch { } window.open("https://gemini.google.com/app", "_blank", "noopener"); }
   });
-  paintHist(); paintMsgs(); paintAgents(); paintFeed(); loadAgents(); startPoll();
+  paintHist(); paintMsgs(); paintAgents(); paintFeed(); loadAgents(); startPoll(); loadChats().then(paintHist);
 }
 
 /* ---------- router ---------- */
