@@ -121,6 +121,8 @@ export function pageLabel(site, path) {
   if (seg.length === 2 && seg[1] === "summary") return "melihat ringkasan pesanan " + titleCase(seg[0]);
   return "membuka halaman " + p;
 }
+/* alasan gagal di fitur coba kaos web, kodenya dari coba-foto.js (PESAN) dan coba-worker */
+const COBA_GAGAL = { lama: "ditunggu 1 menit tapi hasilnya belum datang", jaringan: "internet pengunjung terputus", ai_gagal: "AI tidak berhasil membuat gambarnya", tidak_ada_orang: "tidak ada orang di fotonya", kurang_terlihat: "bahu dan dada tidak kelihatan di fotonya", tidak_cocok: "fotonya tidak boleh dipakai", hijab: "hasil gambarnya kurang rapi", jilbab_panjang: "desain kaos tertutup jilbab", habis: "jatah AI hari ini sudah habis", batas: "sudah mencapai batas mencoba hari ini", terlalu_cepat: "mencoba terlalu cepat berturut-turut", baca: "file fotonya tidak bisa dibuka" };
 export function describe(e) {
   switch (e.k) {
     case "buka": return pageLabel(e.site, e.d);
@@ -141,6 +143,9 @@ export function describe(e) {
     case "rumah": return "masuk rumah poster";
     case "lapangan": return "masuk lapangan";
     case "cermin": return "membuka cermin" + (e.d ? " (" + e.d + ")" : "");
+    case "coba": return "membuka fitur coba kaos" + (e.d ? " (" + e.d + ")" : "");
+    case "coba_jadi": return "berhasil melihat hasil coba kaos di fotonya";
+    case "coba_gagal": return "coba kaos gagal: " + (COBA_GAGAL[String(e.d || "").replace("gagal_", "")] || "ada gangguan di sistem");
     case "coba_kaos": return "mencoba kaos" + (e.d ? " (" + e.d + ")" : "");
     case "grafiti": return e.d === "kota" ? "mulai melukis grafiti di tembok Kota" : "mulai melukis grafiti" + (e.d ? " (" + e.d + ")" : "");
     case "grafiti_tempel": return e.d === "menunggu admin" ? "menempel grafiti (menunggu persetujuan admin)" : "menempel grafiti ke tembok";
@@ -149,7 +154,7 @@ export function describe(e) {
     case "stiker": return e.d === "kota" ? "membuka tempel stiker di Kota" : "membuka tempel stiker" + (e.d ? " (" + e.d + ")" : "");
     case "stiker_pilih": return "memilih gambar stiker dari galeri";
     case "stiker_tempel": return e.d === "menunggu admin" ? "menempel stiker (menunggu persetujuan admin)" : "menempel stiker ke tembok";
-    case "kasir": return e.d === "checkout" ? "menekan KASIR, langsung ke checkout" : "menekan KASIR (tas masih kosong)";
+    case "kasir": return e.d === "checkout" ? "menekan KASIR, langsung ke form pengiriman" : "menekan KASIR (tas masih kosong)";
     case "menu": return "membuka menu game";
     case "papan_drop": return "membaca papan drop";
     case "bola": return "menendang bola di toko";
@@ -164,7 +169,7 @@ export function describe(e) {
     case "naik": return "naik kendaraan ke " + (e.d || "");
     case "kerja": return "mulai kerja: " + (e.d || "");
     case "duduk": return "duduk santai";
-    case "teleport": return "teleport di peta" + (e.d ? " (" + e.d + ")" : "");
+    case "teleport": return "pindah tempat lewat peta" + (e.d ? " (" + e.d + ")" : "");
     case "chat": return "mengirim chat";
     case "vip": {
       const [x, kind] = String(e.d || "").split(" · ");
@@ -173,9 +178,9 @@ export function describe(e) {
     }
     case "dj": return e.d === "tambah lagu" ? "menambah lagu ke antrean DJ SET" : "aktivitas DJ SET" + (e.d ? ": " + e.d : "");
     case "profil": return ({ daftar: "membuat akun toko", masuk: "login akun toko", "masuk google": "login akun toko lewat Google", keluar: "logout akun toko", "ganti kaos": "membuka ganti kaos dari profil" }[e.d] || "aktivitas profil" + (e.d ? ": " + e.d : "")) + (e.site === "kota" ? " di Kota" : e.site === "game" ? " di game" : "");
-    case "keluar": return "meninggalkan website";
+    case "keluar": return "menutup website atau pindah aplikasi";
     case "kembali": return "kembali ke website";
-    default: return e.k + (e.d ? " " + e.d : "");
+    default: return "melakukan " + e.k.replace(/_/g, " ") + (e.d ? " (" + e.d.replace(/_/g, " ") + ")" : "");
   }
 }
 /* gabungkan aksi jadi baris timeline: ukuran+warna jadi satu baris, "mengisi alamat" + keluar jadi satu baris, situs ditandai di awal tiap kunjungan */
@@ -188,7 +193,7 @@ export function timeline(events) {
     if (last && !newVisit && (e.k === "ukuran" || e.k === "warna") && last.opts && e.t - last.t0 < 5 * 6e4) {
       last.opts[e.k] = e.d; last.text = optsText(last.opts); prev = e; return;
     }
-    if (e.k === "keluar" && last && !newVisit && last.site === e.site && !last.left && e.t - last.t < 10 * 6e4) { last.text += ", lalu meninggalkan website"; last.left = true; prev = e; return; }
+    if (e.k === "keluar" && last && !newVisit && last.site === e.site && !last.left && e.t - last.t < 10 * 6e4) { last.text += ", lalu menutup website atau pindah aplikasi"; last.left = true; prev = e; return; }
     const row = { t: e.t, t0: e.t, site: e.site, k: e.k, text: describe(e), newVisit, left: false };
     if (e.k === "ukuran" || e.k === "warna") { row.opts = { [e.k]: e.d }; row.text = optsText(row.opts); }
     out.push(row); prev = e;
