@@ -62,6 +62,12 @@ onAuthStateChanged(adminAuth, async (user) => {
             loadBanners(),
             loadVouchers()
         ]);
+        if (GLORIAM && /permission/.test(ordersError)) {   // masuk otomatis dengan akun yang bukan admin Gloriam: minta login akun Gloriam
+            const e = document.getElementById('loginErr');
+            e.textContent = 'Akun ini belum jadi admin Gloriam. Masuk dengan akun admin Gloriam.'; e.style.display = 'block';
+            const b = document.getElementById('loginBtn'); b.disabled = false; b.innerText = 'Masuk';
+            await logoutAdmin(); return;
+        }
         loadCustomersList();
         if (!GLORIAM) autoSinkron();   // Gloriam: semua order baru sudah lengkap, order web lama dibiarkan apa adanya
         listenOrders(terimaOrder);
@@ -89,6 +95,7 @@ window.doLogin = async () => {
 
     const ok = await loginAdmin(email, pass);
     if (!ok) {
+        err.textContent = 'Email atau password salah.';
         err.style.display = 'block';
         btn.disabled = false;
         btn.innerText = 'Masuk';
