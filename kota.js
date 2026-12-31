@@ -14,11 +14,11 @@ const toast = m => { const t = $("#kToast"); t.textContent = m; t.classList.add(
 const named = (cfg, name) => getApps().find(a => a.name === name) || initializeApp(cfg, name);
 
 const STEPS = [
-  { id: "received",  at: "Toko FTR",   label: "Pesanan diterima",  text: "Pesananmu mendarat di markas FTR. Kami mulai bergerak." },
+  { id: "received",  at: "Toko Gloriam",   label: "Pesanan diterima",  text: "Pesananmu mendarat di markas Gloriam. Kami mulai bergerak." },
   { id: "vendor",    at: "Vendor",     label: "Masuk vendor",      text: "Desainmu sudah di tangan vendor. Mesin sablon mulai menyala." },
   { id: "producing", at: "Vendor",     label: "Produksi",          text: "Kain dipotong, sablon naik. Kaosmu lagi dibentuk." },
   { id: "done",      at: "Vendor",     label: "Kaos jadi",         text: "Lolos pemeriksaan kualitas. Kaosmu siap tampil." },
-  { id: "packed",    at: "Office FTR", label: "Dikemas",           text: "Dibungkus rapi, tinggal berangkat." },
+  { id: "packed",    at: "Office Gloriam", label: "Dikemas",           text: "Dibungkus rapi, tinggal berangkat." },
   { id: "jnt",       at: "Kantor J&T", label: "Diserahkan ke J&T", text: "Paket sudah di tangan J&T. Perjalanan dimulai." },
   { id: "arrived",   at: "Rumah",      label: "Sampai tujuan",     text: "Paket mendarat di rumahmu. Kaos ini resmi jadi milikmu." }
 ];
@@ -189,7 +189,7 @@ function drawGaleri() {
   app.append(h, b1, b2, b3);
 }
 
-/* ---------- tab Sorotan: satu artikel pilihan yang melayang di atas Toko FucktheRules City ---------- */
+/* ---------- tab Sorotan: satu artikel pilihan yang melayang di atas Toko Gloriam City ---------- */
 const LABELS = ["PRE ORDER", "READY STOCK", "NEW DROP", "SEGERA HADIR", "SOLD OUT"];
 function labelBg(t) { t = String(t).toUpperCase(); return /READY/.test(t) ? "#5be39a" : /SOLD|HABIS/.test(t) ? "#e7e5ea" : /PRE/.test(t) ? "#ffd51e" : "#e6b3ef"; }
 function previewCard(name, image, label) {
@@ -200,7 +200,7 @@ function previewCard(name, image, label) {
 function drawSorotan() {
   app.innerHTML = "";
   const items = Object.entries(produk).map(([key, p]) => ({ key, ...p })).sort((a, b) => a.name.localeCompare(b.name));
-  const head = el("div"); head.append(el("h2", "", "Sorotan toko"), el("p", "k-muted", "Satu artikel pilihan yang melayang di atas Toko FucktheRules City: keterangan di atas, foto dari thumbnail web utama, nama artikel di bawah."));
+  const head = el("div"); head.append(el("h2", "", "Sorotan toko"), el("p", "k-muted", "Satu artikel pilihan yang melayang di atas Toko Gloriam City: keterangan di atas, foto dari thumbnail web utama, nama artikel di bawah."));
   const now = el("div", "k-box"); now.append(el("b", "", spot ? "Sekarang: " + spot.name + " · " + spot.label + (spot.hidden ? " (disembunyikan)" : "") : "Belum ada sorotan di kota."));
   const pick = el("div", "k-box"); pick.append(el("h2", "", "1 · Pilih artikel"));
   const q = el("input", "k-in"); q.placeholder = "Cari artikel"; pick.append(q);

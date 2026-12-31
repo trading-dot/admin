@@ -1,4 +1,4 @@
-/* Panel Game di admin.fucktherules.my.id: bagian DINDING (grafiti) lalu STIKER di bawahnya.
+/* Panel Game di admin.gloriam.id: bagian DINDING (grafiti) lalu STIKER di bawahnya.
    Bicara ke Worker fvck-wall (lihat game-config.js) dengan token Firebase admin (akun yang sama dengan panel lain). */
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
@@ -34,7 +34,7 @@ const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersectin
 const SEC = {
   dinding: { zone: "game", kind: "graffiti", title: "Dinding", sub: "Grafiti di semua tembok outdoor game", status: "visible", pieces: [], more: false, loading: false },
   stiker: { zone: "game", kind: "sticker", title: "Stiker", sub: "Stiker game di papan kaca (Stiker Zone) dan 3 area stiker", status: "visible", pieces: [], more: false, loading: false },
-  dindingkota: { zone: "kota", kind: "graffiti", title: "Dinding Kota", sub: "Grafiti di tembok-tembok city.fucktherules.my.id", status: "visible", pieces: [], more: false, loading: false },
+  dindingkota: { zone: "kota", kind: "graffiti", title: "Dinding Kota", sub: "Grafiti di tembok-tembok city.gloriam.id", status: "visible", pieces: [], more: false, loading: false },
   stikerkota: { zone: "kota", kind: "sticker", title: "Stiker Kota", sub: "Stiker di tiang stiker dan papan komunitas kota", status: "visible", pieces: [], more: false, loading: false },
 };
 const zc = { game: { visible: 0, pending: 0 }, kota: { visible: 0, pending: 0 } };   // jumlah per zona (Worker v40: ?zone=game|kota)

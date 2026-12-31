@@ -7,7 +7,7 @@
    - Bagian "LOGIKA" (di atas) berisi fungsi murni tanpa DOM supaya bisa diuji.
    ===================================================================== */
 
-import { TOKO } from './web-toko.js?v=1';
+import { TOKO } from './web-toko.js?v=2';
 
 /* ============================ LOGIKA ============================ */
 

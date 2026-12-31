@@ -389,7 +389,7 @@ async function vAI() {
 function render() {
   const t = window.__insightTab || "utama"; if (t !== "ai") stopPoll();
   if (!D.loaded) return;
-  ({ utama: vUtama, ringkasan: vRingkasan, pengunjung: vPengunjung, aktivitas: vAktivitas, "aktivitas-gloriam": vAktivitas, ai: vAI }[t] || vUtama)();
+  ({ utama: vUtama, ringkasan: vRingkasan, pengunjung: vPengunjung, aktivitas: vAktivitas, ai: vAI }[t] || vUtama)();
   document.querySelectorAll("[data-go]").forEach(a => a.onclick = e => { e.preventDefault(); try { parent.location.hash = "#" + a.dataset.go; } catch { } });
 }
 /* Data berubah: gambar ulang Beranda dan Laporan Lengkap. Tab lain punya pilihan yang sedang dipakai, jadi memakai data baru saat dibuka lagi. */
@@ -398,9 +398,8 @@ function segarkan() {
   clearTimeout(segarkan.t);
   segarkan.t = setTimeout(() => { if (["utama", "ringkasan"].includes(window.__insightTab)) render(); }, 300);
 }
-// Menu "Aktivitas Gloriam" = halaman Aktivitas yang langsung disaring ke web Gloriam
 window.insightTab = t => {
-  if (t.startsWith("aktivitas") && t !== window.__insightTab) { AK.site = t === "aktivitas-gloriam" ? "gloriam" : "all"; AK.dev = ""; }
+  if (t.startsWith("aktivitas") && t !== window.__insightTab) { AK.site = "all"; AK.dev = ""; }
   window.__insightTab = t; render();
 };
 window.__insightTab = "utama";

@@ -3,9 +3,9 @@
    Mode "uji" tidak menyimpan resi ke pesanan dan tidak mengirim email ke pelanggan. */
 import { esc, normKey, ekstrakKecamatan, totalPcsOrder } from './web-admin-kirim.js?v=20261231';
 import { PAYMENT_API } from './web-payment-config.js';
-import { TOKO } from './web-toko.js?v=1';
+import { TOKO } from './web-toko.js?v=2';
 
-const WILAYAH = 'https://fucktherules.my.id/wilayah.json?v=1';
+const WILAYAH = 'https://gloriam.id/wilayah.json?v=1';
 const SIMPAN = TOKO.simpan + '_kirim_api_v1';
 const rp = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
 
@@ -33,7 +33,7 @@ export function initKirimApi({ deps, $, orders, idOf, cek, refresh }) {
     const uji = () => !S.info || S.info.mode !== 'live';
 
     async function minta(jalur, isi) {
-        const r = await fetch(PAYMENT_API + '/kirim/' + jalur + TOKO.query, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await deps.token() }, body: JSON.stringify(isi || {}) });
+        const r = await fetch(PAYMENT_API + '/kirim/' + jalur, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await deps.token() }, body: JSON.stringify(isi || {}) });
         if (r.ok && /pdf/.test(r.headers.get('Content-Type') || '')) return r.blob();
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw Object.assign(new Error(d.error || 'Server membalas ' + r.status), { status: r.status });

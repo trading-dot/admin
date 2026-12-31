@@ -20,7 +20,7 @@ import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider } from "https:/
 import { deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { adminDb } from "./web-firebase.js?v=20261234";
 import { barisProduk, keCSV } from "./katalog-meta.js?v=1";
-import { TOKO, GLORIAM, pembeliGloriam } from "./web-toko.js?v=1";
+import { TOKO, daftarPembeli } from "./web-toko.js?v=2";
 import { initUkuran } from "./web-ukuran.js?v=3";
 import { initTema } from "./web-tema.js?v=2";
 
@@ -48,7 +48,6 @@ let editingAksId = null;
 let editingBannerId = null;
 
 // ===== AUTH =====
-if (GLORIAM) document.getElementById('googleBtn').hidden = false;
 onAuthStateChanged(adminAuth, async (user) => {
     if (user) {
         document.getElementById('loginPage').style.display = 'none';
@@ -63,20 +62,14 @@ onAuthStateChanged(adminAuth, async (user) => {
             loadBanners(),
             loadVouchers()
         ]);
-        if (GLORIAM && /permission/.test(ordersError)) {   // masuk otomatis dengan akun yang bukan admin Gloriam: minta login akun Gloriam
-            const e = document.getElementById('loginErr');
-            e.textContent = 'Akun ini belum dikenali sebagai admin Gloriam. Coba tombol Masuk dengan Google.'; e.style.display = 'block';
-            const b = document.getElementById('loginBtn'); b.disabled = false; b.innerText = 'Masuk';
-            await logoutAdmin(); return;
-        }
         loadCustomersList();
-        if (!GLORIAM) autoSinkron();   // Gloriam: semua order baru sudah lengkap, order web lama dibiarkan apa adanya
+        autoSinkron();
         listenOrders(terimaOrder);
         listenPelunasan(data => { allPelunasan = data; jadwalGambar(); });
         listenPoTrack(data => { allPoTrack = data; renderPoAdmin(); });
         listenTataLetak(d => { tlStored = d || {}; renderTL(); });
         initUkuran({ toast: window.showToast, esc, errMsg });
-        if (!GLORIAM) initTema({ toast: window.showToast, errMsg });
+        initTema({ toast: window.showToast, errMsg });
         listenStok(data => { stokDocs = Object.fromEntries(data.map(d => [d.id, d])); renderStok(); renderStokAks(); renderAksesoris(); });
     } else {
         document.getElementById('loginPage').style.display = 'flex';
@@ -233,7 +226,7 @@ function updateOrderStats() {
     set('stDp', cnt('dp'));
     set('stLunas', cnt('lunas'));
     set('stTolak', cnt('rejected'));
-    if (ordersReady && window.parent !== window) window.parent.postMessage({ fvck: 'angka', isi: { [TOKO.panel + '/order']: pending, [TOKO.panel + '/kirim']: allOrders.filter(perluKirim).length } }, location.origin);   // lencana di menu
+    if (ordersReady && window.parent !== window) window.parent.postMessage({ fvck: 'angka', isi: { 'web/order': pending, 'web/kirim': allOrders.filter(perluKirim).length } }, location.origin);   // lencana di menu
     const b = $('badgePending');
     if (b) { b.textContent = pending; b.classList.toggle('show', pending > 0); }
 }
@@ -576,8 +569,8 @@ async function autoSinkron() {
     try { adaLacak = await adminKodeLacakAda(); } catch (e) { console.error('cek lacak', e); }
     const perlu = allOrders.filter(o => {
         const t = turunanPO(o, allProduk);
-        return !o.kodePelunasan || o.isPO !== t.isPO || (o.poIds || []).length !== t.poIds.length
-            || (adaLacak && o.kodePelunasan && !adaLacak.has(o.kodePelunasan));   // order tanpa data pelacakan => belum bisa dicek pelanggan
+        return !o.lama && (!o.kodePelunasan || o.isPO !== t.isPO || (o.poIds || []).length !== t.poIds.length
+            || (adaLacak && o.kodePelunasan && !adaLacak.has(o.kodePelunasan)));   // order tanpa data pelacakan => belum bisa dicek pelanggan. lama = dari web Gloriam lama, dibiarkan apa adanya
     });
     if (!perlu.length) return;
     let ok = 0;
@@ -864,7 +857,7 @@ function renderProduk() {
 }
 
 // ===== SHEET KATALOG META =====
-// Cadangan dari link otomatis https://fucktherules.my.id/katalog-meta.csv. Unggah di Commerce Manager > Katalog > Sumber Data.
+// Cadangan dari link otomatis https://gloriam.id/katalog-meta.csv. Unggah di Commerce Manager > Katalog > Sumber Data.
 // id = satu produk/aksesoris; kosong = semua yang Pre Order / Ready.
 window.unduhSheetMeta = (id) => {
     const semua = [...allProduk, ...allAks.map(a => ({ ...a, acc: true }))];
@@ -873,7 +866,6 @@ window.unduhSheetMeta = (id) => {
     const stok = Object.fromEntries(Object.values(stokDocs).map(d => [d.id, Number(d.qty) || 0]));
     const baris = [], gagal = [];
     for (const p of pilih) { const h = barisProduk(p, stok); baris.push(...h.baris); if (h.masalah.length) gagal.push(`${p.nama || 'Tanpa nama'}: ${h.masalah.join(', ')}`); }
-    if (GLORIAM) baris.forEach(b => { b.link = b.link.replace(/^https:\/\/[^/]+/, TOKO.situs); b.brand = 'GLORIAM'; });
     if (gagal.length) alert('Belum bisa masuk sheet, lengkapi dulu:\n\n' + gagal.join('\n'));
     if (!baris.length) return;
     const a = document.createElement('a');
@@ -1030,7 +1022,7 @@ function bacaTambahan() {
 window.saveProdukData = async () => {
     const tambahan = bacaTambahan();
     if (tambahan === null) return showToast('TAMBAHAN: isi nama DAN harga, atau hapus barisnya', true);
-    if (document.getElementById('pBadge').value === 'pre' && !GLORIAM && !bersihkanPrefix(document.getElementById('pKode').value)) {
+    if (document.getElementById('pBadge').value === 'pre' && !bersihkanPrefix(document.getElementById('pKode').value)) {
         return showToast('Kode awal ID order wajib diisi untuk Pre Order', true);
     }
     const btn = document.getElementById('btnSaveProduk');
@@ -1210,7 +1202,7 @@ window.saveAksesorisData = async () => {
     const badge = document.getElementById('akBadge').value;
     const nama = document.getElementById('akNama').value.trim();
     if (!nama) return showToast('Nama aksesoris wajib diisi', true);
-    if (badge === 'pre' && !GLORIAM && !bersihkanPrefix(document.getElementById('akKode').value)) {
+    if (badge === 'pre' && !bersihkanPrefix(document.getElementById('akKode').value)) {
         return showToast('Kode awal ID order wajib diisi untuk Pre Order', true);
     }
     // stok (hanya relevan untuk READY). '' = tidak dibatasi
@@ -1695,8 +1687,6 @@ window.switchPelangganSubTab = (tab) => {
     updatePelangganDeleteBtn();
 };
 
-if (GLORIAM) window.switchPelangganSubTab('pembeli');   // pelanggan lama Gloriam belum punya akun, jadi yang dibuka dulu daftar pembelinya
-
 // Tombol hapus di sebelah TAB PEMBELI: sekali pencet -> tampilkan icon x di tiap baris
 // list yang sedang aktif. Pencet lagi -> icon x disembunyikan lagi (batal, tanpa menghapus apa pun).
 window.togglePelangganDeleteMode = () => {
@@ -1734,36 +1724,7 @@ async function loadCustomersList() {
     );
 }
 
-function aggregateCustomers() {
-    if (GLORIAM) return pembeliGloriam(allOrders, allCustomers);
-    const map = {};
-
-    allCustomers.forEach(c => {
-        const key = (c.email || '').toLowerCase();
-        if (!key) return;
-        map[key] = map[key] || {
-            email: c.email, uid: c.uid || c.id,
-            registered: true, registeredAt: c.createdAt, lastLoginAt: c.lastLoginAt || null,
-            purchaseCount: 0, totalSpent: 0, orders: []
-        };
-        map[key].registered = true;
-        map[key].lastLoginAt = c.lastLoginAt || map[key].lastLoginAt;
-    });
-
-    allOrders.forEach(o => {
-        const email = (o.email || '').toLowerCase();
-        if (!email) return;
-        map[email] = map[email] || {
-            email: o.email, registered: false, lastLoginAt: null,
-            purchaseCount: 0, totalSpent: 0, orders: []
-        };
-        map[email].purchaseCount++;
-        map[email].totalSpent += Number(String(o.totalAkhir || 0).replace(/\D/g,''));
-        map[email].orders.push(o);
-    });
-
-    return Object.values(map).sort((a, b) => b.purchaseCount - a.purchaseCount);
-}
+const aggregateCustomers = () => daftarPembeli(allOrders, allCustomers);
 
 function safeIdFor(prefix, email) {
     return prefix + '-' + btoa(unescape(encodeURIComponent(email))).replace(/=/g,'').replace(/\//g,'_').replace(/\+/g,'-');
@@ -1846,7 +1807,7 @@ function renderPembeliTab() {
                 <span class="cust-trail">${trailingArea}</span>
             </div>
             <div class="cust-detail" id="${safeId}" style="display:none;">
-                ${c.email ? `<div><b>Email:</b> ${c.email}</div>` : ''}${GLORIAM ? `<div><b>Nama:</b> ${esc(c.nama || '-')}</div><div><b>WhatsApp:</b> ${esc(c.wa || '-')}</div>` : ''}
+                ${c.email ? `<div><b>Email:</b> ${c.email}</div>` : ''}<div><b>Nama:</b> ${esc(c.nama || '-')}</div><div><b>WhatsApp:</b> ${esc(c.wa || '-')}</div>
                 <div><b>Total pembelian:</b> ${c.purchaseCount} kali</div>
                 <div><b>Total transaksi:</b> Rp${c.totalSpent.toLocaleString('id-ID')}</div>
                 <div style="color:${c.registered ? 'var(--green)' : 'var(--muted)'}; margin-top:6px;">${c.registered ? '✓ Terdaftar sebagai member' : '✕ Tidak terdaftar sebagai member'}</div>

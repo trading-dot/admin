@@ -1,5 +1,5 @@
 /* city-upload.js (v2) — modul bersama kota + admin (salinan identik di kedua repo).
-   Form "Upload Fotomu": username IG, foto, pilih BANGUNAN di gambar asli peta FucktheRules (hitbox per bangunan),
+   Form "Upload Fotomu": username IG, foto, pilih BANGUNAN di gambar asli peta Gloriam (hitbox per bangunan),
    lokasi asli (GPS / cari / ketuk peta nyata), caption. Peta nyata = Leaflet + OpenStreetMap. Foto -> Cloudinary. */
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
 
@@ -120,10 +120,10 @@ export function buildUploadForm({cloud,getMap,precision=3,submitLabel='Kirim fot
   const st=el('p','cu-hint'),sub=el('button','cu-btn ac',submitLabel);sub.type='button';
   sub.onclick=async()=>{
     const handle=cleanIg(ig.value);if(ig.value.trim()&&!handle){st.textContent='Username IG tidak valid (huruf, angka, titik, garis bawah).';return;}
-    if(!file){st.textContent='Pilih foto dulu.';return;}if(!bld){st.textContent='Ketuk peta FucktheRules dulu (bangunan atau titik bebas).';return;}
+    if(!file){st.textContent='Pilih foto dulu.';return;}if(!bld){st.textContent='Ketuk peta Gloriam dulu (bangunan atau titik bebas).';return;}
     sub.disabled=true;try{st.textContent='Mengecilkan foto…';const blob=await compress(file);st.textContent='Mengunggah…';const url=await uploadCloudinary(blob,cloud);
       st.textContent='Menyimpan…';await onSubmit({url,thumb:thumbOf(url),ig:handle,caption:cap.value.trim().slice(0,200),place:bld.id,cityArea:bld.name,cityX:bld.x,cityZ:bld.z,cityY:bld.top,lat:real?real.lat:null,lng:real?real.lng:null,placeName:place.value.trim().slice(0,120)});
       st.textContent='Terkirim ✓';ph.value='';file=null;prev.hidden=true;cap.value='';ig.value='';bld=null;picker&&picker.clear();pickSel.value='';areaTxt.textContent=HINT;
     }catch(e){console.error(e);st.textContent='Gagal: '+(e.message||e.code||'coba lagi');}sub.disabled=false;};
-  root.append(lab('Username IG'),ig,lab('Foto'),ph,prev,lab('1 · Taruh di peta FucktheRules'),cityHost,areaTxt,pickSel,lab('2 · Lokasi asli (opsional)'),row,realHost,place,coord,lab('Caption'),cap,sub,st);
+  root.append(lab('Username IG'),ig,lab('Foto'),ph,prev,lab('1 · Taruh di peta Gloriam'),cityHost,areaTxt,pickSel,lab('2 · Lokasi asli (opsional)'),row,realHost,place,coord,lab('Caption'),cap,sub,st);
   return root;}

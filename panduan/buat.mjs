@@ -40,7 +40,7 @@ function kanvas({ w, h, cm, cmT }, { halus, tebal, ukuran, bawah }) {
 function patokanKaos() {
   const k = 9.4, cx = 600, y0 = 236, X = v => cx + v * k, Y = v => y0 + v * k;          // k = px per cm di gambar; kaos 50 x 70 cm
   const kaos = `M${X(-8.5)} ${Y(0)}L${X(-23)} ${Y(7.4)}L${X(-43)} ${Y(11.4)}L${X(-37)} ${Y(24.6)}L${X(-24.7)} ${Y(22.3)}L${X(-25)} ${Y(70)}L${X(25)} ${Y(70)}L${X(24.7)} ${Y(22.3)}L${X(37)} ${Y(24.6)}L${X(43)} ${Y(11.4)}L${X(23)} ${Y(7.4)}L${X(8.5)} ${Y(0)}`;
-  let s = T(cx, 92, 'PATOKAN DESAIN KAOS', 46, { b: 800 }) + T(cx, 136, 'Posisi dan ukuran di game FVCKTHERULES, tampak depan', 26, { c: '#555' });
+  let s = T(cx, 92, 'PATOKAN DESAIN KAOS', 46, { b: 800 }) + T(cx, 136, 'Posisi dan ukuran di game GLORIAM, tampak depan', 26, { c: '#555' });
   s += `<path d="${kaos}Z" fill="#ecede8" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M${X(-8.5)} ${Y(0)}C${X(-7.5)} ${Y(5.4)} ${X(7.5)} ${Y(5.4)} ${X(8.5)} ${Y(0)}Z" fill="#fff" stroke="${INK}" stroke-width="4"/>`;
   s += `<rect x="${X(-14)}" y="${Y(13)}" width="${28 * k}" height="${40 * k}" fill="#f3dc92" stroke="${INK}" stroke-width="3.5" stroke-dasharray="13 9"/>`;
   s += L(cx, y0 - 30, cx, Y(73), '#999', 2, '10 8') + T(cx, y0 - 42, 'TENGAH', 19, { c: '#666', b: 600 });
@@ -61,7 +61,7 @@ function patokanKaos() {
 function patokanAksesoris() {
   const k = 330, cx = 600, dasar = 1010, Y = m => dasar - m * k, X = m => cx + m * k;    // k = px per meter; tampak depan tembok meja AKSESORIS
   const kotak = (x, y, w, h, isi, o = '') => `<rect x="${X(x - w / 2)}" y="${Y(y + h / 2)}" width="${w * k}" height="${h * k}" fill="${isi}" ${o}/>`;
-  let s = T(cx, 84, 'PATOKAN DESAIN AKSESORIS', 46, { b: 800 }) + T(cx, 128, 'Meja AKSESORIS di game FVCKTHERULES, tampak depan', 26, { c: '#555' });
+  let s = T(cx, 84, 'PATOKAN DESAIN AKSESORIS', 46, { b: 800 }) + T(cx, 128, 'Meja AKSESORIS di game GLORIAM, tampak depan', 26, { c: '#555' });
   s += `<rect x="90" y="166" width="1020" height="${dasar - 166}" fill="#ecede8"/>` + L(90, dasar, 1110, dasar, INK, 4);
   s += kotak(0, 2.3, 1.4, .306, INK) + T(cx, Y(2.3) + 17, 'AKSESORIS', 48, { b: 800, c: '#fff' });
   s += kotak(0, 1.62, .6768, .95, '#f3dc92', `stroke="${INK}" stroke-width="3.5" stroke-dasharray="13 9"`);
@@ -79,7 +79,7 @@ function patokanAksesoris() {
   return svg(1200, 1714, s, '#fff');
 }
 
-// Banner beranda toko (sama di FvcktheRules tema Default dan Gloriam), dari style.css: tinggi clamp(210px, 32vw, 380px), foto dipotong dari tengah.
+// Banner beranda toko (sama di Gloriam tema Default dan Gloriam), dari style.css: tinggi clamp(210px, 32vw, 380px), foto dipotong dari tengah.
 // HP 390 px = 1,86 : 1 (hampir utuh). Laptop 1440 px = 3,8 : 1, jadi hanya pita tengah setinggi 422 dari 860 px yang terlihat.
 function kanvasBanner({ w, h }) {
   const y1 = 219, y2 = 641, xT = 960, yT = 430, abu = `fill="${PINK}" opacity=".16"`;

@@ -1,11 +1,12 @@
 // Toko > Tema Web: satu pilihan tampilan untuk toko dan jurnal.
-// Data: settings/tema { aktif: 'default' | 'warna' | 'angin' | 'lapang' } (lihat web-firebase.js). Belum pernah disimpan atau tidak terbaca = Default.
+// Data: settings/tema { aktif: 'default' (Hitam Putih) | 'ceria' (tampilan asli) | 'warna' | 'angin' | 'lapang' } (lihat web-firebase.js). Belum pernah disimpan atau tidak terbaca = Hitam Putih.
 import { listenTema, saveTema } from './web-firebase.js?v=20261234';
 
 const $ = id => document.getElementById(id);
-const TOKO = 'https://fucktherules.my.id/', JURNAL = 'https://jurnal-fucktherules.my.id/';
+const TOKO = 'https://gloriam.id/', JURNAL = 'https://jurnal.gloriam.id/';
 const TEMA = [
-    ['default', 'Default', 'Tampilan asli: hijau, ungu, kartu bulat, huruf tulisan tangan.'],
+    ['default', 'Hitam Putih', 'Bawaan: putih bersih, huruf tebal kapital, tombol dan kaki halaman hitam.'],
+    ['ceria', 'Ceria', 'Tampilan asli dulu: hijau, ungu, kartu bulat, huruf tulisan tangan.'],
     ['warna', 'Warna', 'Satu layar satu warna, nama produk raksasa di belakang kaosnya.'],
     ['angin', 'Angin', 'Langit biru muda, huruf tipis miring, banyak ruang kosong.'],
     ['lapang', 'Lapang', 'Banner selebar layar, latar putih, produk tanpa kotak.'],
@@ -35,7 +36,7 @@ function gambar() {
     $('tmList').innerHTML = TEMA.map(([k, n, ket]) => {
         const dipakai = k === aktif, lihat = `${n}, dibuka di tab baru`;
         return `<article class="tm-kartu${dipakai ? ' dipakai' : ''}">
-            <div class="tm-foto"><img src="tema/${k}.webp?v=1" width="348" height="640" alt="Contoh beranda toko dengan tema ${n}" loading="lazy">${dipakai ? '<span class="tm-tanda"><i class="fas fa-check"></i> Dipakai</span>' : ''}</div>
+            <div class="tm-foto"><img src="tema/${k}.webp?v=2" width="348" height="640" alt="Contoh beranda toko dengan tema ${n}" loading="lazy">${dipakai ? '<span class="tm-tanda"><i class="fas fa-check"></i> Dipakai</span>' : ''}</div>
             <div class="tm-isi">
                 <h3>${n}</h3>
                 <p>${ket}</p>

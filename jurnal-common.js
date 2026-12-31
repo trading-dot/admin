@@ -1,7 +1,7 @@
 import { auth, db, A, F, configured } from "./jurnal-firebase.js";
 
 /* ---------- site constants ---------- */
-export const MAIN = "https://fucktherules.my.id";
+export const MAIN = "https://gloriam.id";
 export const MAIN_LINKS = [
   ["Home", `${MAIN}/`],
   ["Pre Order", `${MAIN}/preorder`],
@@ -154,7 +154,7 @@ export function mountChrome({ active = "" } = {}) {
   <header class="mast">
     <div class="wrap mast-in">
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
-      <a class="logo" href="index.html" aria-label="FvcktheRules Journal home">FvcktheRules<i>Journal</i></a>
+      <a class="logo" href="index.html" aria-label="Gloriam Journal home">Gloriam<i>Journal</i></a>
       <button class="auth-btn" id="authBtn">Sign in</button>
     </div>
     <div class="umenu" id="umenu" hidden></div>
@@ -171,7 +171,7 @@ export function mountChrome({ active = "" } = {}) {
     <a class="dlink" href="index.html"${active === "latest" ? ' aria-current="page"' : ""}>Latest</a>
     ${CATS.map(([k, l]) => `<a class="dlink" href="index.html?cat=${k}"${active === k ? ' aria-current="page"' : ""}>${l}</a>`).join("")}
     <a class="dlink" href="discussion.html"${active === "discussion" ? ' aria-current="page"' : ""}>Discussion</a>
-    <p class="dgroup">Main store · fucktherules.my.id</p>
+    <p class="dgroup">Main store · gloriam.id</p>
     ${MAIN_LINKS.map(([l, u]) => `<a class="dlink small" href="${u}">${l} ↗</a>`).join("")}
   </aside>
   <dialog id="authDlg" data-mode="signin"><div class="dlg">
@@ -190,7 +190,7 @@ export function mountChrome({ active = "" } = {}) {
   </div></dialog>`;
 
   $("#chrome-bottom").innerHTML = `<footer class="foot"><div class="wrap foot-in">
-    <div><b>FvcktheRules Journal</b><p>Football, Indonesia and street culture, written by the FvcktheRules team and by AI research that always shows its sources. AI summaries can be wrong. Check the sources on every story.</p></div>
+    <div><b>Gloriam Journal</b><p>Football, Indonesia and street culture, written by the Gloriam team and by AI research that always shows its sources. AI summaries can be wrong. Check the sources on every story.</p></div>
     <nav aria-label="Main store">${MAIN_LINKS.map(([l, u]) => `<a href="${u}">${l}</a>`).join("")}</nav></div></footer>`;
 
   /* drawer */

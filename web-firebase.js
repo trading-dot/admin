@@ -9,9 +9,9 @@ import {
   createUserWithEmailAndPassword, onAuthStateChanged,
   GoogleAuthProvider, signInWithPopup, signInWithCredential, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
-import { TOKO, GLORIAM, rapikanSemua } from "./web-toko.js?v=1";
+import { TOKO } from "./web-toko.js?v=2";
 
-const firebaseConfig = TOKO.firebase;   // FvcktheRules atau Gloriam, lihat web-toko.js
+const firebaseConfig = TOKO.firebase;   // lihat web-toko.js
 
 // ── MAIN APP (Customer)
 const app = initializeApp(firebaseConfig);
@@ -147,7 +147,7 @@ export async function getCustomerOrders(uid) {
 }
 
 export function listenCustomers(callback, onError) {
-    const q = GLORIAM ? collection(adminDb, "customers") : query(collection(adminDb, "customers"), orderBy("createdAt", "desc"));
+    const q = collection(adminDb, "customers");   // tanpa orderBy: yang tidak punya createdAt ikut tampil
     return onSnapshot(q, (snap) => {
         callback(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     }, (err) => {
@@ -329,9 +329,8 @@ export async function uploadGambar(file, tipe = "bukti") {
     } catch (err) { console.error("Gagal upload:", err); return null; }
 }
 
-// Gloriam: tanpa orderBy, supaya order lama yang tidak punya createdAt tidak hilang dari daftar. Diurutkan di sini.
-const semuaOrder = () => GLORIAM ? collection(adminDb, "orders") : query(collection(adminDb, "orders"), orderBy("createdAt", "desc"));
-const isiOrder = s => { const l = s.docs.map(d => ({ id: d.id, ...d.data() })); return GLORIAM ? rapikanSemua(l) : l; };
+const semuaOrder = () => query(collection(adminDb, "orders"), orderBy("createdAt", "desc"));
+const isiOrder = s => { return s.docs.map(d => ({ id: d.id, ...d.data() })); };
 export async function getOrders() {
     try {
         const snapshot = await getDocs(semuaOrder());
@@ -565,7 +564,7 @@ export async function saveTabelUkuran(baris) { await setDoc(doc(adminDb, "settin
 /* ============== TEMA WEB (tampilan toko dan jurnal) ==============
    Dokumen settings/tema: { aktif: 'default' | 'warna' | 'angin' | 'lapang' }. Toko dan jurnal membacanya sendiri.
    Belum ada / nilainya tidak dikenal -> Default, sama seperti di toko dan jurnal. */
-export const TEMA_WEB = ['default', 'warna', 'angin', 'lapang'];
+export const TEMA_WEB = ['default', 'ceria', 'warna', 'angin', 'lapang'];
 export function listenTema(cb, onErr) {
     return onSnapshot(doc(adminDb, "settings", "tema"), d => { if (!d.exists() && d.metadata.fromCache) return; const t = (d.data() || {}).aktif; cb(TEMA_WEB.includes(t) ? t : 'default'); }, onErr);
 }

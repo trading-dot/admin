@@ -8,7 +8,7 @@
   if (!app) return;
 
   if (window.top === window) {               // dibuka langsung, bukan lewat shell
-    location.replace('index.html#' + (/[?&]toko=gloriam\b/.test(location.search) ? 'gloriam' : app));   // panel toko yang sama dipakai dua toko
+    location.replace('index.html#' + app);
     return;
   }
   document.documentElement.classList.add('embedded', 'app-' + app);
