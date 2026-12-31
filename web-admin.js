@@ -14,14 +14,15 @@ import {
     adminBackfillOrder, turunanPO, tsMillis,
     getPaymentSettings, savePaymentSettings, hitungMinDP,
     listenPoUpdates, adminTambahUpdatePo, adminHapusUpdatePo, adminBackfillPoUpdates
-} from './web-firebase.js?v=20261233';
+} from './web-firebase.js?v=20261234';
 
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 import { deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
-import { adminDb } from "./web-firebase.js?v=20261233";
+import { adminDb } from "./web-firebase.js?v=20261234";
 import { barisProduk, keCSV } from "./katalog-meta.js?v=1";
-import { initUkuran } from "./web-ukuran.js?v=2";
-import { initTema } from "./web-tema.js?v=1";
+import { TOKO, GLORIAM, pembeliGloriam } from "./web-toko.js?v=1";
+import { initUkuran } from "./web-ukuran.js?v=3";
+import { initTema } from "./web-tema.js?v=2";
 
 let allOrders = [];
 let allProduk = [];
@@ -62,13 +63,13 @@ onAuthStateChanged(adminAuth, async (user) => {
             loadVouchers()
         ]);
         loadCustomersList();
-        autoSinkron();
+        if (!GLORIAM) autoSinkron();   // Gloriam: semua order baru sudah lengkap, order web lama dibiarkan apa adanya
         listenOrders(terimaOrder);
         listenPelunasan(data => { allPelunasan = data; jadwalGambar(); });
         listenPoTrack(data => { allPoTrack = data; renderPoAdmin(); });
         listenTataLetak(d => { tlStored = d || {}; renderTL(); });
         initUkuran({ toast: window.showToast, esc, errMsg });
-        initTema({ toast: window.showToast, errMsg });
+        if (!GLORIAM) initTema({ toast: window.showToast, errMsg });
         listenStok(data => { stokDocs = Object.fromEntries(data.map(d => [d.id, d])); renderStok(); renderStokAks(); renderAksesoris(); });
     } else {
         document.getElementById('loginPage').style.display = 'flex';
@@ -199,7 +200,7 @@ let orderQuery = '';
 window.searchOrder = (q) => { orderQuery = String(q || '').trim().toLowerCase(); renderOrders(true); };
 
 // Lunas, belum ada resi, dan belum ditandai dikirim (pesanan DP menunggu pelunasan dulu)
-const perluKirim = o => o.status === 'lunas' && !o.resi && o.statusKirim !== 'dikirim';
+const perluKirim = o => o.status === 'lunas' && !o.lama && !o.resi && o.statusKirim !== 'dikirim';
 function updateOrderStats() {
     const cnt = st => allOrders.filter(o => (o.status || 'pending') === st).length;
     const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
@@ -209,7 +210,7 @@ function updateOrderStats() {
     set('stDp', cnt('dp'));
     set('stLunas', cnt('lunas'));
     set('stTolak', cnt('rejected'));
-    if (ordersReady && window.parent !== window) window.parent.postMessage({ fvck: 'angka', isi: { 'web/order': pending, 'web/kirim': allOrders.filter(perluKirim).length } }, location.origin);   // lencana di menu
+    if (ordersReady && window.parent !== window) window.parent.postMessage({ fvck: 'angka', isi: { [TOKO.panel + '/order']: pending, [TOKO.panel + '/kirim']: allOrders.filter(perluKirim).length } }, location.origin);   // lencana di menu
     const b = $('badgePending');
     if (b) { b.textContent = pending; b.classList.toggle('show', pending > 0); }
 }
@@ -565,9 +566,9 @@ async function autoSinkron() {
 }
 const syncCtx = () => ({ produkList: allProduk.concat(allAks), poTrackMap: Object.fromEntries(allPoTrack.map(t => [t.id, t])) });
 window.sinkronSemuaOrder = async () => {
-    if (!confirm(`Sinkronkan ${allOrders.length} order?\n\nOrder tanpa ID akan diberi ID; timeline "Pesanan dibuat"/"Pelunasan" dan langkah lama dilengkapi. Tidak membuat order baru, tidak menghapus apa pun, aman diulang.`)) return;
+    if (!confirm(`Sinkronkan ${allOrders.filter(o => !o.lama).length} order?\n\nOrder tanpa ID akan diberi ID; timeline "Pesanan dibuat"/"Pelunasan" dan langkah lama dilengkapi. Tidak membuat order baru, tidak menghapus apa pun, aman diulang.`)) return;
     let ok = 0, gagal = 0, galatPertama = '';
-    for (const o of allOrders) {
+    for (const o of allOrders.filter(x => !x.lama)) {
         try { await adminBackfillOrder(o, syncCtx()); ok++; } catch (e) { console.error(o.id, e); gagal++; if (!galatPertama) galatPertama = errMsg(e); }
     }
     try { await adminBackfillPoUpdates(syncCtx().poTrackMap); } catch (e) { console.error(e); }
@@ -849,6 +850,7 @@ window.unduhSheetMeta = (id) => {
     const stok = Object.fromEntries(Object.values(stokDocs).map(d => [d.id, Number(d.qty) || 0]));
     const baris = [], gagal = [];
     for (const p of pilih) { const h = barisProduk(p, stok); baris.push(...h.baris); if (h.masalah.length) gagal.push(`${p.nama || 'Tanpa nama'}: ${h.masalah.join(', ')}`); }
+    if (GLORIAM) baris.forEach(b => { b.link = b.link.replace(/^https:\/\/[^/]+/, TOKO.situs); b.brand = 'GLORIAM'; });
     if (gagal.length) alert('Belum bisa masuk sheet, lengkapi dulu:\n\n' + gagal.join('\n'));
     if (!baris.length) return;
     const a = document.createElement('a');
@@ -983,7 +985,7 @@ function bacaTambahan() {
 window.saveProdukData = async () => {
     const tambahan = bacaTambahan();
     if (tambahan === null) return showToast('TAMBAHAN: isi nama DAN harga, atau hapus barisnya', true);
-    if (document.getElementById('pBadge').value === 'pre' && !bersihkanPrefix(document.getElementById('pKode').value)) {
+    if (document.getElementById('pBadge').value === 'pre' && !GLORIAM && !bersihkanPrefix(document.getElementById('pKode').value)) {
         return showToast('Kode awal ID order wajib diisi untuk Pre Order', true);
     }
     const btn = document.getElementById('btnSaveProduk');
@@ -1106,7 +1108,7 @@ function renderAksesoris() {
 
 window.toggleAksesorisForm = () => {
     dpMinUI('ak');
-    const kode = bersihkanPrefix(document.getElementById('akKode').value) || 'FVCK';
+    const kode = TOKO.kode(bersihkanPrefix(document.getElementById('akKode').value));
     document.getElementById('akKodeContoh').innerText = kode;
     const badge = document.getElementById('akBadge').value;
     document.querySelector('#akKodeWrap label').innerText = badge === 'pre' ? 'Kode awal ID order (wajib)' : 'Kode awal ID order';
@@ -1163,7 +1165,7 @@ window.saveAksesorisData = async () => {
     const badge = document.getElementById('akBadge').value;
     const nama = document.getElementById('akNama').value.trim();
     if (!nama) return showToast('Nama aksesoris wajib diisi', true);
-    if (badge === 'pre' && !bersihkanPrefix(document.getElementById('akKode').value)) {
+    if (badge === 'pre' && !GLORIAM && !bersihkanPrefix(document.getElementById('akKode').value)) {
         return showToast('Kode awal ID order wajib diisi untuk Pre Order', true);
     }
     // stok (hanya relevan untuk READY). '' = tidak dibatasi
@@ -1648,6 +1650,8 @@ window.switchPelangganSubTab = (tab) => {
     updatePelangganDeleteBtn();
 };
 
+if (GLORIAM) window.switchPelangganSubTab('pembeli');   // pelanggan lama Gloriam belum punya akun, jadi yang dibuka dulu daftar pembelinya
+
 // Tombol hapus di sebelah TAB PEMBELI: sekali pencet -> tampilkan icon x di tiap baris
 // list yang sedang aktif. Pencet lagi -> icon x disembunyikan lagi (batal, tanpa menghapus apa pun).
 window.togglePelangganDeleteMode = () => {
@@ -1686,6 +1690,7 @@ async function loadCustomersList() {
 }
 
 function aggregateCustomers() {
+    if (GLORIAM) return pembeliGloriam(allOrders, allCustomers);
     const map = {};
 
     allCustomers.forEach(c => {
@@ -1782,21 +1787,21 @@ function renderPembeliTab() {
     }
 
     list.innerHTML = data.map(c => {
-        const safeId = safeIdFor('buy', c.email);
+        const safeId = safeIdFor('buy', c.email || c.kunci);
 
         const trailingArea = `<span class="cust-count">${c.purchaseCount}x beli</span>`
-            + (pembeliDeleteMode
+            + (pembeliDeleteMode && c.email
                 ? `<button class="del-x" onclick="event.stopPropagation(); confirmDeleteCustomer('pembeli','${c.email}')" title="Hapus">&times;</button>`
                 : '');
 
         return `
         <div class="cust-card">
             <div class="cust-row" onclick="toggleCustDetail('${safeId}')">
-                <span class="cust-email"><span class="cust-avatar">${esc((c.email || '?').charAt(0))}</span><span>${c.email}</span></span>
+                <span class="cust-email"><span class="cust-avatar">${esc((c.email || c.nama || '?').charAt(0))}</span><span>${c.email || esc(c.nama || c.wa || 'Tanpa nama')}</span></span>
                 <span class="cust-trail">${trailingArea}</span>
             </div>
             <div class="cust-detail" id="${safeId}" style="display:none;">
-                <div><b>Email:</b> ${c.email}</div>
+                ${c.email ? `<div><b>Email:</b> ${c.email}</div>` : ''}${GLORIAM ? `<div><b>Nama:</b> ${esc(c.nama || '-')}</div><div><b>WhatsApp:</b> ${esc(c.wa || '-')}</div>` : ''}
                 <div><b>Total pembelian:</b> ${c.purchaseCount} kali</div>
                 <div><b>Total transaksi:</b> Rp${c.totalSpent.toLocaleString('id-ID')}</div>
                 <div style="color:${c.registered ? 'var(--green)' : 'var(--muted)'}; margin-top:6px;">${c.registered ? '✓ Terdaftar sebagai member' : '✕ Tidak terdaftar sebagai member'}</div>
@@ -1866,7 +1871,7 @@ window.dpMinUI = (pre) => {
 };
 window.toggleKodeProduk = () => {
     dpMinUI('p');
-    const v = bersihkanPrefix(document.getElementById('pKode').value) || 'FVCK';
+    const v = TOKO.kode(bersihkanPrefix(document.getElementById('pKode').value));
     document.getElementById('pKodeContoh').innerText = v;
     const pre = document.getElementById('pBadge').value === 'pre';
     document.querySelector('#pKodeWrap label').innerText = pre ? 'Kode awal ID order (wajib)' : 'Kode awal ID order';
@@ -2002,7 +2007,7 @@ window.tutupPo = async (pid, closed) => {
 // Memakai data allOrders/allProduk yang sama dengan tab ORDER. Penulisan: statusKirim (field baru, hanya admin lewat rules orders update)
 // dan resi lewat adminSimpanResi() yang sudah ada (order + Pantau/Cek Resi).
 // Dimuat dengan import() dinamis: bila file ini gagal dimuat, fitur admin lama tetap berjalan normal.
-import('./web-admin-kirim.js?v=20261230').then(({ initRekapKirim }) => {
+import('./web-admin-kirim.js?v=20261231').then(({ initRekapKirim }) => {
     rk = initRekapKirim({
         getOrders: () => allOrders,
         getProduk: () => allProduk,

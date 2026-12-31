@@ -1,6 +1,6 @@
 // Toko > Tema Web: satu pilihan tampilan untuk toko dan jurnal.
 // Data: settings/tema { aktif: 'default' | 'warna' | 'angin' | 'lapang' } (lihat web-firebase.js). Belum pernah disimpan atau tidak terbaca = Default.
-import { listenTema, saveTema } from './web-firebase.js?v=20261233';
+import { listenTema, saveTema } from './web-firebase.js?v=20261234';
 
 const $ = id => document.getElementById(id);
 const TOKO = 'https://fucktherules.my.id/', JURNAL = 'https://jurnal-fucktherules.my.id/';

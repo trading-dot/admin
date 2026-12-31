@@ -200,7 +200,7 @@ const STAGE = [["bayar_ok", "Sudah bayar", 6], ["pesan", "Pesan, belum bayar", 5
 /* Web utama mencatat produk, form, dan ringkasan sebagai "buka" + alamat halaman, bukan kode tersendiri: terjemahkan ke tahap. */
 export function stageKey(e) {
   if (e.k === "ukuran" || e.k === "warna") return "produk";
-  if (e.k !== "buka" || e.site !== "web") return e.k;
+  if (e.k !== "buka" || (e.site !== "web" && e.site !== "gloriam")) return e.k;
   const p = String(e.d || "/").toLowerCase().replace(/\/+$/, "") || "/", seg = p.split("/").filter(Boolean);
   if (seg[1] === "form") return "checkout";
   if (seg[1] === "summary") return "ringkasan";

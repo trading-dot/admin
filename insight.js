@@ -4,7 +4,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, collection, getDocs, getDoc, doc, query, where, orderBy, limit, getCountFromServer, onSnapshot } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { STORE, JURNAL, KEU, AI_WORKER, SITES } from "./insight-config.js";
 import { CITY, cityReady } from "./kota-config.js";
-import * as C from "./insight-calc.js?v=8";
+import * as C from "./insight-calc.js?v=9";
 
 const $ = s => document.querySelector(s), app = $("#app");
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -389,7 +389,7 @@ async function vAI() {
 function render() {
   const t = window.__insightTab || "utama"; if (t !== "ai") stopPoll();
   if (!D.loaded) return;
-  ({ utama: vUtama, ringkasan: vRingkasan, pengunjung: vPengunjung, aktivitas: vAktivitas, ai: vAI }[t] || vUtama)();
+  ({ utama: vUtama, ringkasan: vRingkasan, pengunjung: vPengunjung, aktivitas: vAktivitas, "aktivitas-gloriam": vAktivitas, ai: vAI }[t] || vUtama)();
   document.querySelectorAll("[data-go]").forEach(a => a.onclick = e => { e.preventDefault(); try { parent.location.hash = "#" + a.dataset.go; } catch { } });
 }
 /* Data berubah: gambar ulang Beranda dan Laporan Lengkap. Tab lain punya pilihan yang sedang dipakai, jadi memakai data baru saat dibuka lagi. */
@@ -398,6 +398,10 @@ function segarkan() {
   clearTimeout(segarkan.t);
   segarkan.t = setTimeout(() => { if (["utama", "ringkasan"].includes(window.__insightTab)) render(); }, 300);
 }
-window.insightTab = t => { window.__insightTab = t; render(); };
+// Menu "Aktivitas Gloriam" = halaman Aktivitas yang langsung disaring ke web Gloriam
+window.insightTab = t => {
+  if (t.startsWith("aktivitas") && t !== window.__insightTab) { AK.site = t === "aktivitas-gloriam" ? "gloriam" : "all"; AK.dev = ""; }
+  window.__insightTab = t; render();
+};
 window.__insightTab = "utama";
 load().catch(e => { console.error(e); app.innerHTML = `<div class="card"><p class="muted">Gagal memuat: ${esc(e.code || e.message)}</p></div>`; });

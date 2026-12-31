@@ -1,6 +1,6 @@
 // Toko > Tabel Ukuran: angka "Panduan Ukuran" (lebar dan panjang) yang tampil di toko dan di game.
 // Data: settings/tabelUkuran (lihat web-firebase.js). Selama belum pernah disimpan, toko dan game memakai angka bawaan.
-import { TABEL_UKURAN_BAWAAN, listenTabelUkuran, saveTabelUkuran } from './web-firebase.js?v=20261233';
+import { TABEL_UKURAN_BAWAAN, listenTabelUkuran, saveTabelUkuran } from './web-firebase.js?v=20261234';
 
 const $ = id => document.getElementById(id);
 const MAKS_BARIS = 15, MAKS_CM = 200;

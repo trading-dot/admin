@@ -4,4 +4,4 @@ export const JURNAL = { apiKey: "AIzaSyAsbMEwu-h28PsRO-h3tDbHqTp6Wgj44oI", authD
 export const KEU = { apiKey: "AIzaSyBmm72IP9rcM1vImVr669QCVSQkmYj5m5c", authDomain: "keuangan-fvck.firebaseapp.com", projectId: "keuangan-fvck", storageBucket: "keuangan-fvck.firebasestorage.app", messagingSenderId: "49114814826", appId: "1:49114814826:web:f33f3d3acd89eb4f87ad13" };
 /* Worker AI (sama dengan config.js repo AI). Tambahkan https://admin.fucktherules.my.id ke ALLOWED_ORIGINS Worker itu. */
 export const AI_WORKER = "https://fvck-ai.gooletok.workers.dev";
-export const SITES = [{ id: "web", label: "Web Utama", color: "#111" }, { id: "game", label: "Game Toko", color: "#f26a35" }, { id: "kota", label: "Kota", color: "#5be39a" }, { id: "jurnal", label: "Jurnal", color: "#e6b3ef" }];
+export const SITES = [{ id: "web", label: "Web Utama", color: "#111" }, { id: "game", label: "Game Toko", color: "#f26a35" }, { id: "kota", label: "Kota", color: "#5be39a" }, { id: "jurnal", label: "Jurnal", color: "#e6b3ef" }, { id: "gloriam", label: "Gloriam", color: "#8a8a8a" }];

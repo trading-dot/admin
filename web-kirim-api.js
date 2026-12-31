@@ -1,11 +1,12 @@
 /* Tab Pengiriman > API.CO.ID: buat resi J&T dengan satu tombol lewat server toko (payment-worker/kirim.js).
    Alurnya selalu dua langkah: KIRIM = hitung ongkir dan tampilkan ringkasan, BUAT RESI = baru memotong saldo.
    Mode "uji" tidak menyimpan resi ke pesanan dan tidak mengirim email ke pelanggan. */
-import { esc, normKey, ekstrakKecamatan, totalPcsOrder } from './web-admin-kirim.js?v=20261230';
+import { esc, normKey, ekstrakKecamatan, totalPcsOrder } from './web-admin-kirim.js?v=20261231';
 import { PAYMENT_API } from './web-payment-config.js';
+import { TOKO } from './web-toko.js?v=1';
 
 const WILAYAH = 'https://fucktherules.my.id/wilayah.json?v=1';
-const SIMPAN = 'fvck_kirim_api_v1';
+const SIMPAN = TOKO.simpan + '_kirim_api_v1';
 const rp = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
 
 /* Alamat checkout selalu "detail, kelurahan, Kec. X, kota, provinsi kodepos". Balas kode kecamatan, atau '' bila tidak pasti. */
@@ -32,7 +33,7 @@ export function initKirimApi({ deps, $, orders, idOf, cek, refresh }) {
     const uji = () => !S.info || S.info.mode !== 'live';
 
     async function minta(jalur, isi) {
-        const r = await fetch(PAYMENT_API + '/kirim/' + jalur, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await deps.token() }, body: JSON.stringify(isi || {}) });
+        const r = await fetch(PAYMENT_API + '/kirim/' + jalur + TOKO.query, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await deps.token() }, body: JSON.stringify(isi || {}) });
         if (r.ok && /pdf/.test(r.headers.get('Content-Type') || '')) return r.blob();
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw Object.assign(new Error(d.error || 'Server membalas ' + r.status), { status: r.status });

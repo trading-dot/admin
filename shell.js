@@ -3,7 +3,7 @@ import { onSession, loginEmail, loginGoogle, logoutAll, email } from "./auth.js"
 // ====== Struktur menu ======
 // Dikelompokkan menurut pekerjaan, bukan menurut asal panelnya. Tiap baris: [panel, tab, nama di menu, ikon, kata bantu pencarian].
 // panel + tab = alamat (#panel/tab) dan tidak boleh diubah: dipakai tautan antar panel dan bookmark.
-const PANEL = { insight: "insight.html", web: "web.html", jurnal: "jurnal.html", keuangan: "keuangan.html", kota: "kota.html", game: "game.html", pemakaian: "pemakaian.html" };
+const PANEL = { insight: "insight.html", web: "web.html", gloriam: "web.html?toko=gloriam", jurnal: "jurnal.html", keuangan: "keuangan.html", kota: "kota.html", game: "game.html", pemakaian: "pemakaian.html" };
 const MENU = [
   { id: "jualan", label: "Jualan", open: true, items: [
     ["insight", "utama", "Beranda", "fa-house", "utama ringkasan hari ini tugas kunjungan omzet"],
@@ -22,6 +22,22 @@ const MENU = [
     ["web", "tema", "Tema Web", "fa-palette", "tampilan desain template warna angin lapang default ganti"],
     ["web", "banner", "Banner", "fa-flag", "gambar depan homepage slider teks"],
     ["web", "galeri", "Galeri Toko", "fa-images", "foto"] ] },
+  // Toko Gloriam: panel yang sama dengan toko FvcktheRules (web.html), tetapi membaca database Gloriam. Lihat web-toko.js.
+  { id: "gloriam", label: "Gloriam", items: [
+    ["gloriam", "order", "Order Gloriam", "fa-box", "pesanan bayar lunas dp bukti status"],
+    ["gloriam", "kirim", "Pengiriman Gloriam", "fa-truck", "kirim resi ongkir jnt j&t alamat paket"],
+    ["gloriam", "rekap", "Rekap Gloriam", "fa-clipboard-list", "jumlah kaos size ukuran warna vendor produksi"],
+    ["gloriam", "lacak", "Kabar PO Gloriam", "fa-bullhorn", "pre order artikel update timeline selesai"],
+    ["gloriam", "pelanggan", "Pelanggan Gloriam", "fa-users", "member pembeli akun email whatsapp customer"],
+    ["insight", "aktivitas-gloriam", "Aktivitas Gloriam", "fa-shoe-prints", "pengunjung perangkat kunjungan pelacakan"],
+    ["gloriam", "produk", "Produk Gloriam", "fa-tshirt", "kaos harga foto katalog tambah"],
+    ["gloriam", "aksesoris", "Aksesoris Gloriam", "fa-glasses", "syal topi stiker"],
+    ["gloriam", "stok", "Stok Gloriam", "fa-cubes", "sisa habis ukuran"],
+    ["gloriam", "ukuran", "Tabel Ukuran Gloriam", "fa-ruler", "panduan ukuran lebar panjang cm"],
+    ["gloriam", "voucher", "Voucher Gloriam", "fa-ticket-alt", "diskon promo kode gratis ongkir"],
+    ["gloriam", "tata", "Urutan Gloriam", "fa-arrows-up-down", "tata letak susun posisi"],
+    ["gloriam", "banner", "Banner Gloriam", "fa-flag", "gambar depan slider teks"],
+    ["gloriam", "galeri", "Galeri Gloriam", "fa-images", "foto"] ] },
   { id: "uang", label: "Keuangan", open: true, items: [
     ["keuangan", "dash", "Ringkasan Kas", "fa-wallet", "dasbor saldo uang"],
     ["keuangan", "masuk", "Pemasukan", "fa-arrow-down", "uang masuk"],
@@ -177,6 +193,7 @@ function go(cat, tab, arg) {
 
   cur = { cat: x.cat, tab: x.tab };
   $("#judul").textContent = x.label;
+  $("a.toko").href = /gloriam/.test(x.cat + x.tab) ? "https://gloriam.id" : "https://fucktherules.my.id";
   document.title = x.label + " | Admin FvcktheRules";
   const k = x.cat + "/" + x.tab;
   document.querySelectorAll("[data-k]").forEach(b => { b.classList.toggle("on", b.dataset.k === k); if (b.dataset.k === k) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });

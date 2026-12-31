@@ -7,6 +7,8 @@
    - Bagian "LOGIKA" (di atas) berisi fungsi murni tanpa DOM supaya bisa diuji.
    ===================================================================== */
 
+import { TOKO } from './web-toko.js?v=1';
+
 /* ============================ LOGIKA ============================ */
 
 const SIZE_URUT = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', '3XL', '4XL', '5XL'];
@@ -49,7 +51,7 @@ export const daftarTambahan = t => String(t ?? '').split(',').map(x => x.trim())
 export const totalPcsOrder = o => itemsOrder(o).reduce((s, i) => s + i.qty, 0);
 
 // Lunas, belum ada resi, dan belum ditandai dikirim. Rumus yang sama dipakai lencana menu (web-admin.js) dan Beranda (insight-calc.js).
-export const perluKirim = o => o.status === 'lunas' && !o.resi && o.statusKirim !== 'dikirim';
+export const perluKirim = o => o.status === 'lunas' && !o.lama && !o.resi && o.statusKirim !== 'dikirim';
 export const statusKirimOf = o => (STATUS_KIRIM[o.statusKirim] ? o.statusKirim : (o.resi ? 'dikirim' : 'belum'));
 
 // "+62812…" / "62812…" / "812…" -> "0812…" (hanya angka)
@@ -270,13 +272,13 @@ export function initRekapKirim(deps) {
 
     function loadCfg() {
         try {
-            const j = JSON.parse(localStorage.getItem('fvck_kirimaja_cfg_v1') || 'null');
+            const j = JSON.parse(localStorage.getItem(TOKO.simpan + '_kirimaja_cfg_v1') || 'null');
             const c = { ...CFG_DEFAULT };
             if (j && typeof j === 'object') Object.keys(CFG_DEFAULT).forEach(k => { if (typeof j[k] === 'string') c[k] = j[k]; });
             return c;
         } catch (e) { return { ...CFG_DEFAULT }; }
     }
-    function saveCfg() { try { localStorage.setItem('fvck_kirimaja_cfg_v1', JSON.stringify(S.cfg)); } catch (e) { /* storage diblokir: tetap jalan untuk sesi ini */ } }
+    function saveCfg() { try { localStorage.setItem(TOKO.simpan + '_kirimaja_cfg_v1', JSON.stringify(S.cfg)); } catch (e) { /* storage diblokir: tetap jalan untuk sesi ini */ } }
 
     /* ---------- util tampilan ---------- */
     function stateMsg(kind) {   // 'loading' | 'error' | 'empty' | null
@@ -834,7 +836,7 @@ export function initRekapKirim(deps) {
     // init
     buildRekap();
     buildKirim();
-    import('./web-kirim-api.js?v=4').then(m => {
+    import('./web-kirim-api.js?v=5').then(m => {
         api = m.initKirimApi({ deps, $, orders, idOf, cek: cekJnt, refresh });
         if (S.sub === 'api') api.buka();
         renderKirim();

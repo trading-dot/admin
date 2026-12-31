@@ -9,15 +9,9 @@ import {
   createUserWithEmailAndPassword, onAuthStateChanged,
   GoogleAuthProvider, signInWithPopup, signInWithCredential, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
+import { TOKO, GLORIAM, rapikanSemua } from "./web-toko.js?v=1";
 
-const firebaseConfig = {
-    apiKey: "AIzaSyCVL_C4opQiKC6fNG_Rw4l-519rQZICH58",
-    authDomain: "fvcktherules-store.firebaseapp.com",
-    projectId: "fvcktherules-store",
-    storageBucket: "fvcktherules-store.firebasestorage.app",
-    messagingSenderId: "382347904485",
-    appId: "1:382347904485:web:6715a7b395d44ad07a5b0c"
-};
+const firebaseConfig = TOKO.firebase;   // FvcktheRules atau Gloriam, lihat web-toko.js
 
 // ── MAIN APP (Customer)
 const app = initializeApp(firebaseConfig);
@@ -25,7 +19,7 @@ export const db = getFirestore(app);
 export const auth = getAuth(app);
 
 // ── SECONDARY APP (Admin) — auth terpisah, tidak akan tabrakan
-const ADMIN_APP_NAME = 'fvckAdminApp';
+const ADMIN_APP_NAME = TOKO.appAdmin;
 let adminApp;
 const existingAdminApp = getApps().find(a => a.name === ADMIN_APP_NAME);
 adminApp = existingAdminApp ? getApp(ADMIN_APP_NAME) : initializeApp(firebaseConfig, ADMIN_APP_NAME);
@@ -73,12 +67,12 @@ export async function journalShadowSignIn(email, password) {
 }
 
 // Cloudinary config
-export const CLOUDINARY_BUKTI_CLOUD  = "dfbxrouwf";
-export const CLOUDINARY_BUKTI_PRESET = "underline-bukti";
-export const CLOUDINARY_PRODUK_CLOUD = "dfbxrouwf";
-export const CLOUDINARY_PRODUK_PRESET= "underline-produk";
-export const CLOUDINARY_GALERI_CLOUD = "dfbxrouwf";
-export const CLOUDINARY_GALERI_PRESET= "underline-galeri";
+export const CLOUDINARY_BUKTI_CLOUD = TOKO.bukti[0];
+export const CLOUDINARY_BUKTI_PRESET = TOKO.bukti[1];
+export const CLOUDINARY_PRODUK_CLOUD = TOKO.produk[0];
+export const CLOUDINARY_PRODUK_PRESET = TOKO.produk[1];
+export const CLOUDINARY_GALERI_CLOUD = TOKO.galeri[0];
+export const CLOUDINARY_GALERI_PRESET = TOKO.galeri[1];
 
 /* ============== CUSTOMER AUTH ============== */
 export async function customerSignUp(email, password) {
@@ -153,7 +147,7 @@ export async function getCustomerOrders(uid) {
 }
 
 export function listenCustomers(callback, onError) {
-    const q = query(collection(adminDb, "customers"), orderBy("createdAt", "desc"));
+    const q = GLORIAM ? collection(adminDb, "customers") : query(collection(adminDb, "customers"), orderBy("createdAt", "desc"));
     return onSnapshot(q, (snap) => {
         callback(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     }, (err) => {
@@ -192,7 +186,7 @@ export function bersihkanPrefix(p) { return String(p || '').toUpperCase().replac
 // ID PEMESANAN (identitas utama order, permanen): PREFIX-XXXXXX. Disimpan di field `kodePelunasan`
 // (nama field lama dipertahankan supaya pelunasan/lacak/riwayat existing tidak putus).
 // Order lama dengan 5 karakter acak tetap valid dan tidak diubah.
-export function buatKodePelunasan(prefix) { return (bersihkanPrefix(prefix) || 'FVCK') + '-' + randStr(6); }
+export function buatKodePelunasan(prefix) { return TOKO.kode(bersihkanPrefix(prefix)) + '-' + randStr(6); }
 function namaProdukUtama(o) {
     if (Array.isArray(o.produk)) return (o.produk[0] && o.produk[0].nama) || '';
     return o.produk || o.produkText || '';
@@ -335,12 +329,14 @@ export async function uploadGambar(file, tipe = "bukti") {
     } catch (err) { console.error("Gagal upload:", err); return null; }
 }
 
+// Gloriam: tanpa orderBy, supaya order lama yang tidak punya createdAt tidak hilang dari daftar. Diurutkan di sini.
+const semuaOrder = () => GLORIAM ? collection(adminDb, "orders") : query(collection(adminDb, "orders"), orderBy("createdAt", "desc"));
+const isiOrder = s => { const l = s.docs.map(d => ({ id: d.id, ...d.data() })); return GLORIAM ? rapikanSemua(l) : l; };
 export async function getOrders() {
     try {
-        const q = query(collection(adminDb, "orders"), orderBy("createdAt", "desc"));
-        const snapshot = await getDocs(q);
+        const snapshot = await getDocs(semuaOrder());
         if (typeof window !== 'undefined') window.__ordersLoadError = '';
-        return snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        return isiOrder(snapshot);
     } catch (err) {
         console.error("Gagal ambil order:", err);
         if (typeof window !== 'undefined') window.__ordersLoadError = err.code || err.message || 'unknown';   // dibaca tab Rekap/Pengiriman
@@ -353,8 +349,7 @@ export async function getOrders() {
 
 // Dengarkan semua order: order baru, pembayaran Midtrans, dan perubahan dari perangkat lain langsung masuk.
 export function listenOrders(cb) {
-    const q = query(collection(adminDb, "orders"), orderBy("createdAt", "desc"));
-    return onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), err => console.error("Gagal mendengarkan order:", err));
+    return onSnapshot(semuaOrder(), s => cb(isiOrder(s)), err => console.error("Gagal mendengarkan order:", err));
 }
 
 export async function updateOrderStatus(orderId, status) {
@@ -761,8 +756,10 @@ export async function adminTambahUpdate(o, text) {
 // Disimpan di orders/{id} (untuk admin) dan lacak/{kode} (dibaca pelanggan di Cek Resi & Pantau).
 // Timeline "Paket diserahkan ke pihak pengirim" dibuat sekali (id 'resi', waktu server); resi dihapus => event ikut dihapus.
 // Apps Script pesanan (spreadsheet + email). Alamat yang sama dengan yang dipakai web utama dan game.
-const GAS_ORDER_URL = 'https://script.google.com/macros/s/AKfycbypW_Y9MnUwXrC0kePXDn-IkSmYW23a5--sMcjzLBahNcXsq9XXsmP3MSPYYnKBd3x56g/exec';
-function kabarkanResiKePelanggan(kode, resi) {   // email "pesanan dikirim"; data pesanan dibaca Apps Script dari spreadsheet berdasarkan ID order
+const GAS_ORDER_URL = TOKO.gas;
+function kabarkanResiKePelanggan(kode, resi) {
+    if (!GAS_ORDER_URL) return;   // toko ini belum punya Apps Script
+    // email "pesanan dikirim"; data pesanan dibaca Apps Script dari spreadsheet berdasarkan ID order
     try {
         fetch(GAS_ORDER_URL, { method: 'POST', mode: 'no-cors', cache: 'no-cache', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ event: 'kirim', kodePelunasan: kode, resi }) }).catch(() => { });
     } catch (e) { console.error(e); }
@@ -886,7 +883,7 @@ export function listenPoTrack(cb) {
 }
 
 /* ----- Admin: backfill / sinkron order lama (aman diulang) -----
-   - beri ID bila belum punya (prefix dari artikel, fallback FVCK) -- ID yang sudah ada TIDAK diubah
+   - beri ID bila belum punya (prefix dari artikel, fallback awalan toko) -- ID yang sudah ada TIDAK diubah
    - buat/lengkapi lacak/{kode}
    - Pre Order: buat event "Pesanan dibuat" (waktu order asli), "Pelunasan" bila sudah lunas setelah DP,
      dan salin langkah lama per-artikel (vendor/jadi/kirim) jadi update manual di timeline order tsb.

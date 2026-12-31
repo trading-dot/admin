@@ -2,6 +2,7 @@
 // otomatis ikut login selama nama app + apiKey-nya sama dengan yang dipakai tiap panel.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
 import { CITY, cityReady } from "./kota-config.js";
+import { GLORIAM_FB } from "./web-toko.js?v=1";
 import {
   getAuth, signInWithEmailAndPassword, signInWithPopup, signInWithCredential,
   GoogleAuthProvider, onAuthStateChanged, signOut
@@ -18,6 +19,8 @@ const others = {
   "Jurnal": getAuth(initializeApp(JURNAL, "jurnalAdmin")),
   "Keuangan": getAuth(initializeApp(KEU, "keuanganAdmin")),
 };
+// Gloriam: akun adminnya boleh beda. Kalau akun ini tidak cocok, tab Gloriam menampilkan halaman masuk sendiri, jadi tidak dilaporkan gagal.
+const gloriam = getAuth(initializeApp(GLORIAM_FB, "gloriamAdmin"));
 if (cityReady()) others["Kota"] = getAuth(initializeApp(CITY, "cityAdmin"));
 
 export const onSession = (fn) => onAuthStateChanged(gate, fn);
@@ -26,6 +29,7 @@ export const onSession = (fn) => onAuthStateChanged(gate, fn);
 export async function loginEmail(email, pass) {
   await signInWithEmailAndPassword(gate, email, pass);           // gagal di sini = login ditolak
   const bad = [];
+  signInWithEmailAndPassword(gloriam, email, pass).catch(() => {});
   await Promise.all(Object.entries(others).map(async ([n, a]) => {
     try { await signInWithEmailAndPassword(a, email, pass); } catch (e) { bad.push(n); }
   }));
@@ -36,6 +40,7 @@ export async function loginGoogle() {
   const r = await signInWithPopup(gate, new GoogleAuthProvider());
   const cred = GoogleAuthProvider.credentialFromResult(r);
   const bad = [];
+  signInWithCredential(gloriam, cred).catch(() => {});
   await Promise.all(Object.entries(others).map(async ([n, a]) => {
     try { await signInWithCredential(a, cred); } catch (e) { bad.push(n); }
   }));
@@ -43,7 +48,7 @@ export async function loginGoogle() {
 }
 
 export async function logoutAll() {
-  await Promise.all([gate, ...Object.values(others)].map(a => signOut(a).catch(() => {})));
+  await Promise.all([gate, gloriam, ...Object.values(others)].map(a => signOut(a).catch(() => {})));
 }
 
 export const email = () => gate.currentUser && gate.currentUser.email;
