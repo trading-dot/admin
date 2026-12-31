@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link rel="stylesheet" href="web-admin.css?v=20261235">
+    <link rel="stylesheet" href="web-admin.css?v=20261236">
     <link rel="stylesheet" href="web-embed.css?v=2">
     <script src="bridge.js?v=4" data-app="web"></script>
 </head>
@@ -32,6 +32,7 @@
                 <input type="password" id="adminPass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter') doLogin()">
             </div>
             <button class="btn-primary" id="loginBtn" onclick="doLogin()">MASUK</button>
+            <button class="btn-google" id="googleBtn" onclick="doLoginGoogle()" hidden><i class="fab fa-google"></i> Masuk dengan Google</button>
             <div class="login-err" id="loginErr">Email atau password salah.</div>
         </div>
     </div>
@@ -807,6 +808,6 @@
     </div>
 </div>
 
-<script type="module" src="web-admin.js?v=20261236"></script>
+<script type="module" src="web-admin.js?v=20261237"></script>
 </body>
 </html>

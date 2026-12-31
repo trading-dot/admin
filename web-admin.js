@@ -16,7 +16,7 @@ import {
     listenPoUpdates, adminTambahUpdatePo, adminHapusUpdatePo, adminBackfillPoUpdates
 } from './web-firebase.js?v=20261234';
 
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
+import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 import { deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { adminDb } from "./web-firebase.js?v=20261234";
 import { barisProduk, keCSV } from "./katalog-meta.js?v=1";
@@ -48,6 +48,7 @@ let editingAksId = null;
 let editingBannerId = null;
 
 // ===== AUTH =====
+if (GLORIAM) document.getElementById('googleBtn').hidden = false;
 onAuthStateChanged(adminAuth, async (user) => {
     if (user) {
         document.getElementById('loginPage').style.display = 'none';
@@ -64,7 +65,7 @@ onAuthStateChanged(adminAuth, async (user) => {
         ]);
         if (GLORIAM && /permission/.test(ordersError)) {   // masuk otomatis dengan akun yang bukan admin Gloriam: minta login akun Gloriam
             const e = document.getElementById('loginErr');
-            e.textContent = 'Akun ini belum jadi admin Gloriam. Masuk dengan akun admin Gloriam.'; e.style.display = 'block';
+            e.textContent = 'Akun ini belum dikenali sebagai admin Gloriam. Coba tombol Masuk dengan Google.'; e.style.display = 'block';
             const b = document.getElementById('loginBtn'); b.disabled = false; b.innerText = 'Masuk';
             await logoutAdmin(); return;
         }
@@ -100,6 +101,21 @@ window.doLogin = async () => {
         btn.disabled = false;
         btn.innerText = 'Masuk';
     }
+};
+
+// Gloriam: masuk dengan Google. Aturan database Gloriam hanya menerima email admin yang terverifikasi, dan login Google otomatis terverifikasi.
+window.doLoginGoogle = async () => {
+    const btn = document.getElementById('googleBtn'), err = document.getElementById('loginErr');
+    err.style.display = 'none';
+    btn.disabled = true;
+    try { await signInWithPopup(adminAuth, new GoogleAuthProvider()); }
+    catch (e) {
+        if (!/popup-closed|cancelled-popup/.test(e.code || '')) {
+            err.textContent = /popup-blocked/.test(e.code || '') ? 'Jendela Google diblokir browser. Izinkan pop-up untuk web ini, lalu coba lagi.' : 'Masuk dengan Google gagal: ' + (e.code || e.message);
+            err.style.display = 'block';
+        }
+    }
+    btn.disabled = false;
 };
 
 window.doLogout = async () => { await logoutAdmin(); };

@@ -79,6 +79,13 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--mint); }
 .btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.btn-google {
+    width: 100%; padding: 14px; background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: var(--pill);
+    font-weight: 600; font-size: 15px; cursor: pointer; margin-top: 14px; box-shadow: var(--shadow-sm);
+}
+.btn-google:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.btn-google:disabled { opacity: .5; cursor: not-allowed; }
+.btn-google[hidden] { display: none; }
 .login-err {
     color: var(--red); background: var(--rose); border: 2px solid var(--red); border-radius: var(--r-sm);
     font-family: var(--font-fun); font-size: 19px; text-align: center; margin-top: 16px; padding: 6px 10px; display: none;
