@@ -888,6 +888,7 @@ window.openModalProduk = () => {
     isiTambahan([]);
     document.getElementById('pSpecs').value = '';
     document.getElementById('pShowcase').value = 'yes';
+    document.getElementById('pGame').value = 'yes';
     document.getElementById('pDP').value = 'yes';
     document.getElementById('pDPMode').value = ''; document.getElementById('pDPVal').value = '';
     document.getElementById('pKode').value = '';
@@ -979,6 +980,7 @@ window.editProduk = (id) => {
     isiTambahan(p.tambahan);
     document.getElementById('pSpecs').value = p.specs || '';
     document.getElementById('pShowcase').value = p.showcase || 'yes';
+    document.getElementById('pGame').value = p.tampilGame || 'yes';
     document.getElementById('pDP').value = p.dpAllowed || 'yes';
     document.getElementById('pDPMode').value = p.dpMode || ''; document.getElementById('pDPVal').value = p.dpValue || '';
     document.getElementById('pKode').value = p.kodePrefix || '';
@@ -1043,6 +1045,7 @@ window.saveProdukData = async () => {
             tambahan,
             specs: document.getElementById('pSpecs').value,
             showcase: document.getElementById('pShowcase').value,
+            tampilGame: document.getElementById('pGame').value,
             dpAllowed: document.getElementById('pDP').value,
             ...dpMinForm('p'),
             kodePrefix: bersihkanPrefix(document.getElementById('pKode').value)
@@ -1168,6 +1171,7 @@ window.openModalAksesoris = () => {
     document.getElementById('akDP').value = 'yes';
     document.getElementById('akDPMode').value = ''; document.getElementById('akDPVal').value = '';
     document.getElementById('akShowcase').value = 'yes';
+    document.getElementById('akGame').value = 'yes';
     document.getElementById('akBesar').checked = false;
     document.getElementById('akKode').value = '';
     isiFoto('Ak');
@@ -1191,6 +1195,7 @@ window.editAksesoris = (id) => {
     document.getElementById('akDP').value = p.dpAllowed || 'yes';
     document.getElementById('akDPMode').value = p.dpMode || ''; document.getElementById('akDPVal').value = p.dpValue || '';
     document.getElementById('akShowcase').value = p.showcase || 'yes';
+    document.getElementById('akGame').value = p.tampilGame || 'yes';
     document.getElementById('akBesar').checked = !!p.besar;
     document.getElementById('akKode').value = p.kodePrefix || '';
     isiFoto('Ak', p);
@@ -1227,6 +1232,7 @@ window.saveAksesorisData = async () => {
             dpAllowed: document.getElementById('akDP').value,
             ...dpMinForm('ak'),
             showcase: document.getElementById('akShowcase').value,
+            tampilGame: document.getElementById('akGame').value,
             besar: document.getElementById('akBesar').checked,
             kodePrefix: bersihkanPrefix(document.getElementById('akKode').value)
         };
