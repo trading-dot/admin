@@ -10,6 +10,7 @@ import {
   GoogleAuthProvider, signInWithPopup, signInWithCredential, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 import { TOKO } from "./web-toko.js?v=2";
+import { PAYMENT_API } from './web-payment-config.js';
 
 const firebaseConfig = TOKO.firebase;   // lihat web-toko.js
 
@@ -756,12 +757,11 @@ export async function adminTambahUpdate(o, text) {
 // Timeline "Paket diserahkan ke pihak pengirim" dibuat sekali (id 'resi', waktu server); resi dihapus => event ikut dihapus.
 // Apps Script pesanan (spreadsheet + email). Alamat yang sama dengan yang dipakai web utama dan game.
 const GAS_ORDER_URL = TOKO.gas;
-function kabarkanResiKePelanggan(kode, resi) {
+async function kabarkanResiKePelanggan(kode, resi) {
     if (!GAS_ORDER_URL) return;   // toko ini belum punya Apps Script
-    // email "pesanan dikirim"; data pesanan dibaca Apps Script dari spreadsheet berdasarkan ID order
-    try {
-        fetch(GAS_ORDER_URL, { method: 'POST', mode: 'no-cors', cache: 'no-cache', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ event: 'kirim', kodePelunasan: kode, resi }) }).catch(() => { });
-    } catch (e) { console.error(e); }
+    // Email "pesanan dikirim" lewat server (Resend). Apps Script mencatat resi, dan baru mengirim email kalau server gagal.
+    const emailTerkirim = await fetch(PAYMENT_API + '/dikirim', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kode }) }).then(r => r.json()).then(r => r.ok === true).catch(() => false);
+    fetch(GAS_ORDER_URL, { method: 'POST', mode: 'no-cors', cache: 'no-cache', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ event: 'kirim', kodePelunasan: kode, resi, emailTerkirim }) }).catch(() => { });
 }
 export async function adminSimpanResi(o, resiRaw) {
     const resi = String(resiRaw || '').trim().replace(/\s+/g, ' ').slice(0, 60);
