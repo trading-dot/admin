@@ -922,14 +922,30 @@ function isiFoto(x, p = {}) {
     formFoto[x]++; hapusDesainFlag[x] = false;
     setFoto(x, 'Thumb', p.thumbnail); setFoto(x, 'Desain', p.desain);
     FOTO_DETAIL.forEach(i => setFoto(x, 'Det' + i, (p.details || [])[i]));
+    if (!x) { kaosCoba = { ...p.kaosCoba }; gambarKaosCoba(); }
 }
+// PNG kaos untuk "Coba di badanmu", satu per warna. Disimpan sebagai kaosCoba: { nama warna: alamat }. Warna tanpa PNG: toko mencari sendiri dari foto detail.
+let kaosCoba = {};      // { warna: alamat, File yang baru dipilih, atau '' kalau dihapus }
+const warnaForm = () => [...new Set(document.getElementById('pWarna').value.split('/').map(w => w.trim()).filter(Boolean))];
+function gambarKaosCoba() {
+    document.getElementById('kaosCobaList').innerHTML = warnaForm().map((w, i) => {
+        const v = kaosCoba[w];
+        return `<div><label class="img-slot png"><i class="fas fa-plus"></i>
+            ${v ? `<img src="${esc(v instanceof File ? URL.createObjectURL(v) : fotoKecil(v))}" alt="" style="object-fit:contain"><button type="button" class="del-slot" data-hapus="${i}" aria-label="Hapus PNG kaos ${esc(w)}"><i class="fas fa-times"></i></button>` : ''}
+            <input type="file" data-warna="${i}" accept="image/png,image/webp" hidden></label><small style="display:block;text-align:center;margin-top:4px">${esc(w)}</small></div>`;
+    }).join('') || '<small style="grid-column:1/-1;opacity:.7">Isi kolom Warna dulu.</small>';
+}
+document.getElementById('pWarna').addEventListener('input', gambarKaosCoba);
+document.getElementById('kaosCobaList').addEventListener('change', e => { const f = e.target.files[0]; if (f) { kaosCoba[warnaForm()[e.target.dataset.warna]] = f; gambarKaosCoba(); } });
+document.getElementById('kaosCobaList').addEventListener('click', e => { const b = e.target.closest('[data-hapus]'); if (b) { e.preventDefault(); kaosCoba[warnaForm()[b.dataset.hapus]] = ''; gambarKaosCoba(); } });
 const hapusDesainForm = x => { hapusDesainFlag[x] = true; setFoto(x, 'Desain', ''); };
 window.hapusDesain = () => hapusDesainForm('');
 window.hapusDesainAks = () => hapusDesainForm('Ak');
 // File yang dipilih di form, dicatat sebelum ada proses menunggu
 function pilihanFoto(x) {
     const file = slot => document.getElementById('input' + x + slot).files[0];
-    return { form: formFoto[x], thumb: file('Thumb'), desain: file('Desain'), hapusDesain: hapusDesainFlag[x], detail: FOTO_DETAIL.map(i => file('Det' + i)) };
+    return { form: formFoto[x], thumb: file('Thumb'), desain: file('Desain'), hapusDesain: hapusDesainFlag[x], detail: FOTO_DETAIL.map(i => file('Det' + i)),
+        kaos: x ? [] : warnaForm().filter(w => kaosCoba[w] === '' || kaosCoba[w] instanceof File).map(w => [w, kaosCoba[w]]) };
 }
 async function unggahFoto(file, nama) {
     const url = await uploadGambar(file, 'produk');
@@ -947,6 +963,12 @@ async function fotoBaru(pilih, id, ambil) {
         for (const i of FOTO_DETAIL) if (pilih.detail[i]) baru[i] = await unggahFoto(pilih.detail[i], 'Foto detail ' + (i + 1));
         const lama = id ? ((await ambil()).find(p => p.id === id)?.details || []) : [];
         out.details = FOTO_DETAIL.map(i => baru[i] || lama[i]).filter(Boolean);
+    }
+    if (pilih.kaos.length) {
+        const baru = {};
+        for (const [w, f] of pilih.kaos) baru[w] = f && await unggahFoto(f, 'PNG kaos ' + w);
+        const lama = id ? (await ambil()).find(p => p.id === id)?.kaosCoba : {};
+        out.kaosCoba = Object.fromEntries(Object.entries({ ...lama, ...baru }).filter(([, u]) => u));
     }
     return out;
 }

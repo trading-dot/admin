@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link rel="stylesheet" href="web-admin.css?v=20261236">
+    <link rel="stylesheet" href="web-admin.css?v=20261238">
     <link rel="stylesheet" href="web-embed.css?v=2">
     <script src="bridge.js?v=4" data-app="web"></script>
 </head>
@@ -510,6 +510,12 @@
         </div>
 
         <div class="form-group">
+            <label>PNG kaos untuk Coba di badanmu <small style="font-weight:400;opacity:.7">(opsional)</small></label>
+            <div class="img-upload-grid" id="kaosCobaList"></div>
+            <small style="display:block;margin-top:6px;opacity:.7;line-height:1.5">Satu gambar per warna: kaos <b>tampak depan</b> lengkap dengan sablonnya, <b>PNG transparan</b>, tanpa model, stiker, atau kaos kedua. Warna, ukuran, dan letak sablon di hasil AI mengikuti gambar ini. Kosong = toko mencari sendiri dari foto detail.</small>
+        </div>
+
+        <div class="form-group">
             <label>Foto detail (maks 5)</label>
             <div class="img-upload-grid">
                 <div class="img-slot" onclick="document.getElementById('inputDet0').click()">
@@ -813,6 +819,6 @@
     </div>
 </div>
 
-<script type="module" src="web-admin.js?v=20261237"></script>
+<script type="module" src="web-admin.js?v=20261238"></script>
 </body>
 </html>
