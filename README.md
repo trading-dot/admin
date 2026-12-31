@@ -1,4 +1,4 @@
-# admin.fucktherules.my.id
+# admin.gloriam.id
 
 Admin gabungan FVCKTHERULES: **satu login**, satu menu yang dikelompokkan per pekerjaan. Di laptop menu tetap di kiri; di HP ada bilah cepat di bawah (Beranda, Order, Kirim, Kas, Menu).
 
@@ -46,6 +46,6 @@ Membuat ulang semuanya: `node panduan/buat.mjs` (butuh Playwright dan font Inter
 
 ## Pasang di GitHub Pages
 1. Buat repo baru, upload isi folder ini, Settings -> Pages -> branch `main` / root.
-2. Custom domain `admin.fucktherules.my.id` (file `CNAME` sudah ada) dan buat record DNS CNAME `admin` -> `<username>.github.io`.
-3. Firebase Console -> Authentication -> Settings -> **Authorized domains**: tambah `admin.fucktherules.my.id` di 3 project (`fvcktherules-store`, `fvck-journal`, `keuangan-fvck`). Wajib untuk tombol Google.
-4. Kalau API key dibatasi per referrer di Google Cloud, tambahkan `https://admin.fucktherules.my.id/*`.
+2. Custom domain `admin.gloriam.id` (file `CNAME` sudah ada) dan buat record DNS CNAME `admin` -> `<username>.github.io`.
+3. Firebase Console -> Authentication -> Settings -> **Authorized domains**: tambah `admin.gloriam.id` di 3 project (`fvcktherules-store`, `fvck-journal`, `keuangan-fvck`). Wajib untuk tombol Google.
+4. Kalau API key dibatasi per referrer di Google Cloud, tambahkan `https://admin.gloriam.id/*`.
