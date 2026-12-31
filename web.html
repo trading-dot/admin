@@ -715,11 +715,16 @@
             </select>
         </div>
         <div class="form-group">
-            <label>Foto banner (disarankan mode landscape/mendatar)</label>
+            <label>Foto banner, 1600 × 860 px (mendatar)</label>
             <div class="img-slot" onclick="document.getElementById('inputBanner').click()" style="width:100%; height:150px;">
                 <i class="fas fa-image"></i>
                 <img id="prevBanner" src="" style="display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover;">
                 <input type="file" id="inputBanner" accept="image/*" style="display:none" onchange="prevImgSlot(this,'prevBanner')">
+            </div>
+            <p style="font-size:12px; color:var(--muted); margin-top:8px; line-height:1.6;">Taruh gambar utama di tengah: di HP foto tampil hampir utuh, di laptop bagian atas dan bawahnya terpotong. Kosongkan kiri bawah dari tulisan dan logo, karena judul dan tombol tampil di situ.</p>
+            <div class="pd-judul">Unduh panduan</div>
+            <div class="pd-list">
+                <a class="pd-a" href="panduan/kanvas-banner-1600x860.png" download><i class="fas fa-download"></i><span><b>Kanvas banner</b><small>1600 × 860 px, ada garis area aman. Gambar di layer bawahnya.</small></span></a>
             </div>
         </div>
         <div class="modal-actions">

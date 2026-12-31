@@ -79,6 +79,20 @@ function patokanAksesoris() {
   return svg(1200, 1714, s, '#fff');
 }
 
+// Banner beranda toko (sama di FvcktheRules tema Default dan Gloriam), dari style.css: tinggi clamp(210px, 32vw, 380px), foto dipotong dari tengah.
+// HP 390 px = 1,86 : 1 (hampir utuh). Laptop 1440 px = 3,8 : 1, jadi hanya pita tengah setinggi 422 dari 860 px yang terlihat.
+function kanvasBanner({ w, h }) {
+  const y1 = 219, y2 = 641, xT = 960, yT = 430, abu = `fill="${PINK}" opacity=".16"`;
+  let s = `<rect width="${w}" height="${y1}" ${abu}/><rect y="${y2}" width="${w}" height="${h - y2}" ${abu}/>`;
+  s += L(0, y1, w, y1, PINK, 4, '18 13') + L(0, y2, w, y2, PINK, 4, '18 13');
+  s += `<path d="M0 ${yT}H${xT}V${h}" fill="none" stroke="${POP}" stroke-width="4" stroke-dasharray="18 13"/>`;
+  s += `<rect x="4" y="4" width="${w - 8}" height="${h - 8}" fill="none" stroke="${PINK}" stroke-width="8" stroke-dasharray="30 17"/>`;
+  s += T(w / 2, 66, 'SEMBUNYIKAN LAYER INI SAAT EKSPOR', 34, { b: 800, c: PINK, halo: '#fff' }) + T(w / 2, 112, `banner ${w} × ${h} px`, 28, { b: 500, c: PINK, halo: '#fff' });
+  s += T(w / 2, 178, 'terlihat di HP, terpotong di laptop', 28, { b: 600, c: PINK, halo: '#fff' }) + T(1280, 760, 'terlihat di HP, terpotong di laptop', 28, { b: 600, c: PINK, halo: '#fff' });
+  s += T(w / 2, 318, 'TARUH GAMBAR UTAMA DI SINI', 42, { b: 800, c: PINK, halo: '#fff' }) + T(w / 2, 364, 'terlihat di HP dan laptop', 28, { b: 500, c: PINK, halo: '#fff' });
+  return svg(w, h, s + T(xT / 2, 540, 'TEMPAT JUDUL DAN TOMBOL', 36, { b: 800, c: POP, halo: '#fff' }) + T(xT / 2, 586, 'jangan taruh tulisan atau logo di sini', 28, { b: 500, c: POP, halo: '#fff' }));
+}
+
 // Titik per meter (pHYs), supaya aplikasi desain membaca lebar kanvas dalam cm yang benar.
 function beriUkuran(buf, ppm) {
   const isi = Buffer.alloc(21); isi.writeUInt32BE(9, 0); isi.write('pHYs', 4, 'latin1'); isi.writeUInt32BE(ppm, 8); isi.writeUInt32BE(ppm, 12); isi[16] = 1; isi.writeUInt32BE(crc32(isi.subarray(4, 17)), 17);
@@ -91,6 +105,7 @@ const BERKAS = [
   ['kanvas-aksesoris-kecil-1200x1200.png', KECIL, kanvas(KECIL, { halus: 1, tebal: 5, ukuran: 'aksesoris KECIL 1200 × 1200 px = 30 × 30 cm', bawah: 'isi latar sampai penuh, jangan transparan' })],
   ['kanvas-aksesoris-besar-1200x1684.png', BESAR, kanvas(BESAR, { halus: 5, tebal: 10, ukuran: 'aksesoris BESAR 1200 × 1684 px = 68 × 95 cm', bawah: 'latar transparan, isi selebar mungkin' })],
   ['patokan-aksesoris.png', { w: 1200, h: 1714 }, patokanAksesoris()],
+  ['kanvas-banner-1600x860.png', { w: 1600, h: 860 }, kanvasBanner({ w: 1600, h: 860 })],
 ];
 const b = await chromium.launch();
 for (const [nama, u, html] of BERKAS) {

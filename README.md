@@ -32,6 +32,7 @@ Kanvas dan patokan yang diunduh dari form Produk dan Aksesoris, di bawah kolom "
 | `kanvas-kaos-1200x1714.png` | 28 × 40 cm | desain dada kaos, PNG transparan |
 | `kanvas-aksesoris-kecil-1200x1200.png` | 30 × 30 cm | aksesoris di atas meja, latar terisi penuh |
 | `kanvas-aksesoris-besar-1200x1684.png` | 68 × 95 cm | aksesoris BESAR di tembok, PNG transparan |
+| `kanvas-banner-1600x860.png` | 1600 × 860 px | banner beranda kedua toko, dengan garis area aman (form Banner) |
 | `patokan-kaos.png`, `patokan-aksesoris.png` | gambar penjelasan | letak dan cara pakai |
 
 Membuat ulang semuanya: `node panduan/buat.mjs` (butuh Playwright dan font Inter).
