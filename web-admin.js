@@ -2034,6 +2034,7 @@ import('./web-admin-kirim.js?v=20261231').then(({ initRekapKirim }) => {
 // ===== TATA LETAK (urutan kartu di web utama) =====
 // Disimpan di settings/tataLetak: { home, preorder, katalog, arsip } = daftar id (produk & aksesoris campur).
 // Item yang belum tercantum tampil paling atas (supaya produk baru langsung kelihatan).
+// Halaman yang belum disusun ikut urutan Beranda; aturannya harus sama dengan urutLayout di script.js toko.
 const TL_SEC = { home: 'Beranda', preorder: 'Pre Order', katalog: 'Katalog', arsip: 'Arsip' };
 let tlStored = {}, tlDraft = {}, tlSec = 'home';
 function tlItems(key) {
@@ -2045,6 +2046,10 @@ function tlItems(key) {
 function tlEfektif(key) {
     const items = tlItems(key);
     const ids = tlDraft[key] || (Array.isArray(tlStored[key]) ? tlStored[key] : []);
+    if (!ids.length && key !== 'home') {
+        const urut = tlEfektif('home').list.map(p => p.id), ada = new Set(urut);
+        return { list: [...urut.map(id => items.find(p => p.id === id)).filter(Boolean), ...items.filter(p => !ada.has(p.id))], baru: new Set(), adaLayout: false };
+    }
     const pos = new Map(ids.map((id, i) => [id, i]));
     const baru = items.filter(p => !pos.has(p.id));
     const lama = items.filter(p => pos.has(p.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id));
@@ -2056,7 +2061,7 @@ function renderTL() {
     chips.innerHTML = Object.entries(TL_SEC).map(([k, n]) => `<div class="tl-chip ${k === tlSec ? 'on' : ''}" onclick="setTLSection('${k}')">${n}<small>${tlItems(k).length}${tlDraft[k] ? ' •' : ''}</small></div>`).join('');
     const { list: items, baru, adaLayout } = tlEfektif(tlSec);
     document.getElementById('tlInfo').innerHTML = (tlSec === 'home' ? 'Beranda hanya berisi item dengan <b>Tampilkan di beranda = Ya</b>. ' : '') +
-        (tlDraft[tlSec] ? '<b>Ada perubahan belum disimpan.</b>' : (adaLayout ? 'Urutan khusus aktif.' : 'Belum disusun: memakai urutan bawaan (terbaru di atas).'));
+        (tlDraft[tlSec] ? '<b>Ada perubahan belum disimpan.</b>' : (adaLayout ? 'Urutan khusus aktif.' : tlSec === 'home' ? 'Belum disusun: memakai urutan bawaan (terbaru di atas).' : 'Otomatis ikut urutan Beranda. Geser kalau mau beda sendiri.'));
     if (!items.length) { list.innerHTML = '<div class="empty"><i class="fas fa-arrows-up-down"></i><p>Belum ada item di halaman ini</p></div>'; return; }
     list.innerHTML = `<div class="produk-grid">${items.map((p, i) => {
         const isBaru = baru.has(p.id) && adaLayout;
@@ -2099,7 +2104,7 @@ window.simpanTL = async () => {
     btn.disabled = false; btn.innerText = 'Simpan urutan';
 };
 window.resetTL = async () => {
-    if (!confirm('Kembalikan halaman "' + TL_SEC[tlSec] + '" ke urutan bawaan (terbaru di atas)?')) return;
+    if (!confirm('Kembalikan halaman "' + TL_SEC[tlSec] + '" ke urutan bawaan (' + (tlSec === 'home' ? 'terbaru di atas' : 'ikut Beranda') + ')?')) return;
     try {
         const data = {}; Object.keys(TL_SEC).forEach(k => { if (Array.isArray(tlStored[k])) data[k] = tlStored[k]; });
         data[tlSec] = []; delete tlDraft[tlSec];
