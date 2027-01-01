@@ -14,15 +14,16 @@ import {
     adminBackfillOrder, turunanPO, tsMillis,
     getPaymentSettings, savePaymentSettings, hitungMinDP,
     listenPoUpdates, adminTambahUpdatePo, adminHapusUpdatePo, adminBackfillPoUpdates
-} from './web-firebase.js?v=20261235';
+} from './web-firebase.js?v=20261236';
 
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 import { deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
-import { adminDb } from "./web-firebase.js?v=20261235";
+import { adminDb } from "./web-firebase.js?v=20261236";
 import { barisProduk, keCSV } from "./katalog-meta.js?v=2";
 import { TOKO, daftarPembeli } from "./web-toko.js?v=2";
-import { initUkuran } from "./web-ukuran.js?v=4";
-import { initTema } from "./web-tema.js?v=3";
+import { initUkuran } from "./web-ukuran.js?v=5";
+import { initTema } from "./web-tema.js?v=4";
+import { initLink } from "./web-link.js?v=1";
 
 let allOrders = [];
 let allProduk = [];
@@ -70,6 +71,7 @@ onAuthStateChanged(adminAuth, async (user) => {
         listenTataLetak(d => { tlStored = d || {}; renderTL(); });
         initUkuran({ toast: window.showToast, esc, errMsg });
         initTema({ toast: window.showToast, errMsg });
+        initLink({ toast: window.showToast, esc, errMsg, fotoKecil, barang: () => [...allProduk, ...allAks] });
         listenStok(data => { stokDocs = Object.fromEntries(data.map(d => [d.id, d])); renderStok(); renderStokAks(); renderAksesoris(); });
     } else {
         document.getElementById('loginPage').style.display = 'flex';

@@ -105,7 +105,7 @@ export function parseEv(arr) {
   return (Array.isArray(arr) ? arr : []).map(s => { const p = String(s).split("|"); return { t: Number(p[0]) || 0, site: p[1] || "", k: p[2] || "", d: p.slice(3).join("|") }; }).filter(e => e.t && e.k).sort((a, b) => a.t - b.t);
 }
 const titleCase = s => String(s).replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
-const KNOWN = { "/": "halaman utama", "/preorder": "menu Pre-Order", "/katalog": "Katalog", "/arsip": "Arsip", "/galeri": "Galeri", "/tentang": "halaman Tentang", "/berita": "Berita", "/diskusi": "Diskusi", "/pantau": "Pantau Pesanan", "/pelunasan": "Pelunasan", "/resi": "Cek Resi", "/index.html": "halaman utama" };
+const KNOWN = { "/": "halaman utama", "/preorder": "menu Pre-Order", "/katalog": "Katalog", "/arsip": "Arsip", "/galeri": "Galeri", "/tentang": "halaman Tentang", "/berita": "Berita", "/diskusi": "Diskusi", "/pantau": "Pantau Pesanan", "/pelunasan": "Pelunasan", "/resi": "Cek Resi", "/index.html": "halaman utama", "/lineup": "halaman link (lineup)", "/list": "halaman link" };
 /* nama halaman dari alamat (path) yang dicatat pelacak, per situs */
 export function pageLabel(site, path) {
   const p = String(path || "/").toLowerCase().replace(/\/+$/, "") || "/", seg = p.split("/").filter(Boolean);
@@ -130,6 +130,7 @@ export function describe(e) {
     case "produk": return "membuka produk " + (e.d || "");
     case "ukuran": return "memilih ukuran " + e.d;
     case "warna": return "memilih warna " + e.d;
+    case "link": return "mengetuk " + (e.d || "ikon") + " di halaman link";
     case "tas": return "memasukkan " + (e.d || "produk") + " ke tas belanja";
     case "keranjang": return "membuka tas belanja";
     case "checkout": return "membuka form pengiriman";

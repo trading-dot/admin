@@ -4,7 +4,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, collection, getDocs, getDoc, doc, query, where, orderBy, limit, getCountFromServer, onSnapshot } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { STORE, JURNAL, KEU, AI_WORKER, SITES } from "./insight-config.js";
 import { CITY, cityReady } from "./kota-config.js";
-import * as C from "./insight-calc.js?v=10";
+import * as C from "./insight-calc.js?v=11";
 
 const $ = s => document.querySelector(s), app = $("#app");
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };

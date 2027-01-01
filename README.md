@@ -5,7 +5,7 @@ Admin gabungan FVCKTHERULES: **satu login**, satu menu yang dikelompokkan per pe
 | Kelompok | Isi (panel/tab di alamat `#panel/tab`) |
 |---|---|
 | Jualan | Beranda (`insight/utama`), Order, Pengiriman (`web/kirim`), Rekap Pesanan, Kabar Pre Order (`web/lacak`), Pelanggan |
-| Toko | Produk, Aksesoris, Stok, Tabel Ukuran (`web/ukuran`), Voucher, Urutan Produk (`web/tata`), Tema Web (`web/tema`), Banner, Galeri Toko |
+| Toko | Produk, Aksesoris, Stok, Tabel Ukuran (`web/ukuran`), Voucher, Urutan Produk (`web/tata`), Tema Web (`web/tema`), Halaman Link (`web/link`), Banner, Galeri Toko |
 | Keuangan | Ringkasan Kas (`keuangan/dash`), Pemasukan, Pengeluaran, Laba Kaos, Ongkir |
 | Laporan | Laporan Lengkap (`insight/ringkasan`), Pengunjung, Aktivitas Pengunjung, Tanya AI, Pemakaian Kuota (`pemakaian/kuota`) |
 | Jurnal | Ringkasan Jurnal, Cek Tulisan AI, Artikel, Diskusi, Atur Jurnal |

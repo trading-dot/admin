@@ -1,6 +1,6 @@
 // Toko > Tema Web: satu pilihan tampilan untuk toko dan jurnal.
 // Data: settings/tema { aktif: 'default' (Hitam Putih) | 'ceria' (tampilan asli) | 'warna' | 'angin' | 'lapang' } (lihat web-firebase.js). Belum pernah disimpan atau tidak terbaca = Hitam Putih.
-import { listenTema, saveTema } from './web-firebase.js?v=20261235';
+import { listenTema, saveTema } from './web-firebase.js?v=20261236';
 
 const $ = id => document.getElementById(id);
 const TOKO = 'https://gloriam.id/', JURNAL = 'https://jurnal.gloriam.id/';
