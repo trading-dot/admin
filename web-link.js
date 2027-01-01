@@ -1,4 +1,4 @@
-// Toko > Halaman Link: isi halaman gloriam.id/lineup (link di bio Instagram), cara kerjanya seperti Linktree.
+// Bio Instagram > Halaman Link: isi halaman gloriam.id/lineup (link di bio Instagram), cara kerjanya seperti Linktree.
 // Data: settings/halamanLink (lihat web-firebase.js). Pratinjau = halaman aslinya di dalam iframe, isinya dikirim dari sini selagi diketik.
 import { listenHalamanLink, saveHalamanLink, uploadGambar } from './web-firebase.js?v=20261236';
 import { BAWAAN, alamatProduk, rapikanUrl, lengkapi, periksa } from './web-link-data.js?v=1';

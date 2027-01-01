@@ -20,9 +20,10 @@ const MENU = [
     ["web", "voucher", "Voucher", "fa-ticket-alt", "diskon promo kode gratis ongkir"],
     ["web", "tata", "Urutan Produk", "fa-arrows-up-down", "tata letak susun posisi"],
     ["web", "tema", "Tema Web", "fa-palette", "tampilan desain template hitam putih ceria warna angin lapang default ganti"],
-    ["web", "link", "Halaman Link", "fa-link", "linktree lineup list bio instagram tautan produk unggulan tombol"],
     ["web", "banner", "Banner", "fa-flag", "gambar depan homepage slider teks"],
     ["web", "galeri", "Galeri Toko", "fa-images", "foto"] ] },
+  { id: "bio", label: "Bio Instagram", open: true, items: [
+    ["web", "link", "Halaman Link", "fa-link", "linktree lineup list bio instagram tautan produk unggulan tombol"] ] },
   { id: "uang", label: "Keuangan", open: true, items: [
     ["keuangan", "dash", "Ringkasan Kas", "fa-wallet", "dasbor saldo uang"],
     ["keuangan", "masuk", "Pemasukan", "fa-arrow-down", "uang masuk"],

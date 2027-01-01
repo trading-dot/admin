@@ -1,4 +1,4 @@
-// Isi halaman gloriam.id/lineup (Toko > Halaman Link). Tanpa Firebase supaya bisa dites di Node: node --test web-link-data.test.mjs
+// Isi halaman gloriam.id/lineup (Bio Instagram > Halaman Link). Tanpa Firebase supaya bisa dites di Node: node --test web-link-data.test.mjs
 // Data: settings/halamanLink. BAWAAN sama dengan isi bawaan di lineup/index.html (repo fcktherules), dipakai selama belum pernah disimpan.
 export const BAWAAN = {
     profil: { foto: '/icon-192.png', logo: true, nama: 'Gloriam', bio: 'Make a stand with pride.' },
