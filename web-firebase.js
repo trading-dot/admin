@@ -575,6 +575,13 @@ export async function saveTema(aktif) {
     return true;
 }
 
+/* ============== HALAMAN LINK (gloriam.id/lineup) ==============
+   Dokumen settings/halamanLink, bentuknya lihat BAWAAN di web-link-data.js. Halamannya membaca sendiri; belum ada -> isi bawaan. */
+export function listenHalamanLink(cb, onErr) {
+    return onSnapshot(doc(adminDb, "settings", "halamanLink"), d => { if (!d.exists() && d.metadata.fromCache) return; cb(d.exists() ? d.data() : null); }, onErr);
+}
+export async function saveHalamanLink(data) { await setDoc(doc(adminDb, "settings", "halamanLink"), { ...data, updatedAt: new Date().toISOString() }); return true; }
+
 /* ============== VOUCHER ============== */
 export async function saveVoucher(data) { await addDoc(collection(adminDb, "vouchers"), { ...data, createdAt: new Date().toISOString() }); return true; }
 export async function deleteVoucher(id) { await deleteDoc(doc(adminDb, "vouchers", id)); return true; }
