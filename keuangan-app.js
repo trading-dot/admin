@@ -1,6 +1,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithCredential,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import {getFirestore,collection,doc,setDoc,addDoc,deleteDoc,getDocs,onSnapshot,query,orderBy} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import {dayOf} from "./insight-calc.js?v=10";
 
 // Firebase UTAMA (website) — hanya BACA order
 const mainApp = initializeApp({apiKey:"AIzaSyCVL_C4opQiKC6fNG_Rw4l-519rQZICH58",authDomain:"fvcktherules-store.firebaseapp.com",projectId:"fvcktherules-store",storageBucket:"fvcktherules-store.firebasestorage.app",messagingSenderId:"382347904485",appId:"1:382347904485:web:6715a7b395d44ad07a5b0c"},"main");
@@ -41,6 +42,8 @@ onAuthStateChanged(kAuth,u=>{
 });
 
 // ── SINKRON DARI WEBSITE UTAMA ─────────
+// createdAt order tersimpan dalam UTC: tanpa diubah ke WIB, order sebelum jam 07.00 tercatat di hari (dan bulan) sebelumnya
+const tglOrder=(o,old)=>{const ms=Date.parse(o.createdAt);return isNaN(ms)?old?.tanggal||today():dayOf(ms)};
 async function sync(silent){
   if(!mAuth.currentUser){if(!silent)toast('Login ulang dulu (Keluar → Masuk) agar bisa tarik order');return}
   document.querySelectorAll('.syncIc').forEach(e=>e.classList.add('spin'));
@@ -56,8 +59,8 @@ async function sync(silent){
       if(nom<=0){if(old){jobs.push(deleteDoc(doc(kDb,'transaksi',id)));n++}continue}
       const qty=Array.isArray(o.produk)?o.produk.length:1;
       const nama=o.produkText||(Array.isArray(o.produk)?o.produk.map(p=>p.nama).join(', '):o.produk)||'Order';
-      const tgl=String(o.createdAt||'').slice(0,10)||today();
-      if(old&&old.nominal===nom&&old.qty===qty)continue;
+      const tgl=tglOrder(o,old);
+      if(old&&old.nominal===nom&&old.qty===qty&&old.tanggal===tgl)continue;
       jobs.push(setDoc(doc(kDb,'transaksi',id),{tipe:'masuk',grup:'kaos',bulan:tgl.slice(0,7),tanggal:tgl,
         ket:nama+(o.kodePelunasan?' ('+o.kodePelunasan+')':'')+(st==='dp'?' · DP':''),nominal:nom,qty,sumber:'auto',orderId:d.id,createdAt:old?.createdAt||Date.now()}));
       n++;
@@ -69,9 +72,9 @@ async function sync(silent){
       if(old&&(old.edited||old.deleted)){ongOk.add(id);continue}
       if(!STATUS_PENUH.includes(st)||ong<=0)continue;
       ongOk.add(id);
-      if(old&&old.nominal===ong)continue;
+      const tgl=tglOrder(o,old);
+      if(old&&old.nominal===ong&&old.tanggal===tgl)continue;
       const nama=o.produkText||(Array.isArray(o.produk)?o.produk.map(p=>p.nama).join(', '):o.produk)||'Order';
-      const tgl=String(o.createdAt||'').slice(0,10)||today();
       jobs.push(setDoc(doc(kDb,'transaksi',id),{tipe:'masuk',grup:'ongkir',bulan:tgl.slice(0,7),tanggal:tgl,
         ket:'Ongkir · '+nama+(o.kodePelunasan?' ('+o.kodePelunasan+')':''),nominal:ong,sumber:'auto',orderId:d.id,createdAt:old?.createdAt||Date.now()}));
       n++;
